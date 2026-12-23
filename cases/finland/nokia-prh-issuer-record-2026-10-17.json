@@ -38,7 +38,30 @@
       "causal_claim": {
         "claim_type": "decision_relevance"
       }
-    }
+    },
+    "decision_claims": [
+      {
+        "decision_field": "rationale",
+        "evidence_ids": [
+          "nokia-prh-entity-identity",
+          "nokia-prh-main-business-line"
+        ],
+        "uncertainty": "The missing governance, remuneration and financial content is a limit of this one registry record. It does not show that such evidence is absent elsewhere."
+      },
+      {
+        "decision_field": "likely_action_implication",
+        "evidence_ids": [
+          "nokia-prh-entity-identity",
+          "nokia-prh-main-business-line"
+        ],
+        "uncertainty": "The watch state is an example disposition, not a user portfolio state. It depends on the bounded question and could differ with other sources."
+      },
+      {
+        "decision_field": "value_of_information_note",
+        "evidence_ids": [],
+        "uncertainty": "No additional source has been qualified, so whether one would answer the question is untested."
+      }
+    ]
   },
   "company": {
     "company_id": "fi-nokia-corporation",

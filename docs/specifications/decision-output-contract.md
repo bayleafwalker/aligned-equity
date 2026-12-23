@@ -49,7 +49,15 @@ also applies ingestion readiness gates through
 - `manual-review-required` sources require
   `value_of_information_assessment = collect_more_evidence`.
 - `stale` or `unknown` source freshness cannot be paired with
-  `more_research_unlikely_to_change_action`.
+  `more_research_unlikely_to_change_action`. Research cases apply this to
+  freshness recalculated at `analysis_date`.
+
+## Investment-Performance Guardrail
+
+Decision text must not promise or predict investment performance. A phrase check
+rejects common forms such as "outperform", "upside" and "expected returns"; it does
+not replace review. Decision relevance is measured only as a research state before
+and after a follow-up review.
 
 ## Causal-Claim Guardrails
 

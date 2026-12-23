@@ -1,9 +1,21 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from datetime import date
 from pathlib import Path
 from typing import Any
 
+from aligned_equity.claim_trace import (
+    freshness_at,
+    freshness_label,
+    provenance_label,
+    render_decision_claims,
+    render_review,
+    rights_label,
+    validate_captures,
+    validate_decision_claims,
+    validate_review,
+)
 from aligned_equity.evidence import build_decision_output, validate_evidence_record
 from aligned_equity.features import validate_feature_record
 from aligned_equity.identifiers import validate_entity_identifier_record
@@ -97,9 +109,12 @@ def _validate_case_shape(bundle: Any) -> list[str]:
 
 
 def build_research_case_packet(
-    bundle: dict[str, Any], schema_dir: Path = SCHEMA_DIR
+    bundle: dict[str, Any], schema_dir: Path = SCHEMA_DIR, capture_dir: Path | None = None
 ) -> tuple[dict[str, Any], list[str]]:
-    """Validate and join a bounded research case using the existing contracts."""
+    """Validate and join a bounded research case using the existing contracts.
+
+    ``capture_dir`` is the directory that ``raw_capture_path`` values are relative to.
+    """
 
     errors = _validate_case_shape(bundle)
     if errors:
@@ -161,10 +176,18 @@ def build_research_case_packet(
             errors.append(
                 f"evidence {record['evidence_id']} company_id does not match case company"
             )
+    try:
+        analysis_date = date.fromisoformat(case["decision_parameters"]["analysis_date"])
+    except ValueError:
+        return {}, [*errors, "case.decision_parameters.analysis_date must be an ISO date"]
     errors.extend(
         validate_decision_readiness(
             evidence_records=evidence,
-            source_ledger_records=sources,
+            # Gate on freshness at the decision date, not on the status typed at collection.
+            source_ledger_records=[
+                {**source, "freshness_status": freshness_at(source, analysis_date)[0]}
+                for source in sources
+            ],
             value_of_information_assessment=case.get("decision_parameters", {}).get(
                 "value_of_information_assessment", ""
             ),
@@ -201,6 +224,9 @@ def build_research_case_packet(
                 f"case observation references unknown evidence_id "
                 f"{observation.get('evidence_id', '[missing]')}"
             )
+    errors.extend(validate_decision_claims(case, set(evidence_by_id)))
+    errors.extend(validate_review(case, set(evidence_by_id)))
+    errors.extend(validate_captures(case, evidence, sources, capture_dir))
     if errors:
         return {}, errors
 
@@ -223,9 +249,10 @@ def build_research_case_packet(
     }, []
 
 
-def render_research_case_markdown(packet: dict[str, Any]) -> str:
-    """Render a validated packet with source lineage and limits visible."""
+def render_research_case_markdown(packet: dict[str, Any], as_of: date | None = None) -> str:
+    """Render a validated packet with source lineage and limits visible at ``as_of``."""
 
+    as_of = as_of or date.today()
     case = packet["case"]
     company = packet["company"]
     sources = {source["source_id"]: source for source in packet["source_ledger_records"]}
@@ -236,6 +263,7 @@ def render_research_case_markdown(packet: dict[str, Any]) -> str:
         f"# {company['display_name']}: {case['case_id']}",
         "",
         f"**Case status:** {case['status']}",
+        f"**Analysis date:** {decision['analysis_date']}; **source freshness judged at:** {as_of}",
         f"**Question (predeclared {case['predeclared_at']}):** {case['predeclared_question']}",
         "",
         case["scope"],
@@ -249,8 +277,8 @@ def render_research_case_markdown(packet: dict[str, Any]) -> str:
         lines.append(
             f"| [{source['source_name']}]({source['source_locator']}) "
             f"(`{source['source_id']}`) | {source['observed_at']} | "
-            f"{source['freshness_status']} as of {source['freshness_as_of']} | "
-            f"{source['extraction_readiness']} | {source['reuse_posture']} |"
+            f"{freshness_label(source, as_of)} | "
+            f"{source['extraction_readiness']} | {rights_label(source)} |"
         )
     lines.extend(["", "Source reuse notes: "])
     lines.extend(f"- `{source['source_id']}`: {source['reuse_posture_notes']}" for source in sources.values())
@@ -267,10 +295,16 @@ def render_research_case_markdown(packet: dict[str, Any]) -> str:
                 "",
                 f"**Source section:** {observation['source_section']}  ",
                 f"**Source:** [{source['source_name']}]({record['source_locator']})  ",
+                f"**Provenance:** {provenance_label(source)}  ",
                 f"**Confidence:** source {record['source_confidence']}; extraction "
                 f"{record['extraction_confidence']}; interpretation {record['interpretation_confidence']}",
                 "",
                 observation["statement"],
+                "",
+                *(
+                    f"- Captured field `{field['pointer']}`: `{field['value']}`"
+                    for field in observation.get("source_fields", [])
+                ),
                 "",
                 f"Limit: {record['confidence_notes']}",
                 "",
@@ -311,11 +345,15 @@ def render_research_case_markdown(packet: dict[str, Any]) -> str:
             f"- **Context:** {decision['decision_context']}",
             f"- **Research state:** {decision['current_research_state']}",
             f"- **Assessment:** {decision['scorecard_dimension_assessments'][0]['assessment']}",
-            f"- **Rationale:** {decision['scorecard_dimension_assessments'][0]['rationale']}",
-            f"- **Implication:** {decision['likely_action_implication']}",
-            f"- **Value of information:** {decision['value_of_information_assessment']} — "
-            f"{decision['value_of_information_note']}",
+            f"- **Value of information:** {decision['value_of_information_assessment']}",
             f"- **Decision impact:** {case['decision_impact_status']}",
+            "",
+            "### Claims and their sources",
+            "",
+            *render_decision_claims(packet, as_of),
+            "### Decision relevance",
+            "",
+            *render_review(packet),
             "",
             "### Open evidence gaps",
             "",

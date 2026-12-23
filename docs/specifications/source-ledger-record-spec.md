@@ -37,6 +37,8 @@ Runtime validation is exposed by `aligned_equity.source_ledger.validate_source_l
   period-bound.
 - `retrieval_notes`: collection caveats that matter before extraction.
 - `raw_hash`: hash of the captured source payload when a payload is stored.
+- `raw_capture_path`: the stored payload, relative to the case file. It needs
+  `reuse_posture = reproduction-authorized` and a matching SHA-256 `raw_hash`.
 - `derived_evidence_ids`: evidence records produced from the source.
 - `reuse_posture` and `reuse_posture_notes`: whether this repository only links
   to the source, has documented authority to reproduce it, or has not resolved
