@@ -7,6 +7,7 @@ import json
 from datetime import date
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from aligned_equity.decision_output import validate_no_performance_promise
 
@@ -47,6 +48,8 @@ def freshness_at(source: dict[str, Any], as_of: date) -> tuple[str, str]:
 
 
 def freshness_label(source: dict[str, Any], as_of: date) -> str:
+    if source["retrieval_method"] == "fixture":
+        return "NOT APPLICABLE: fixture"
     status, reason = freshness_at(source, as_of)
     return f"{status if status == 'current' else status.upper()} ({reason})"
 
@@ -68,6 +71,133 @@ def provenance_label(source: dict[str, Any]) -> str:
     if source.get("raw_hash"):
         return f"capture NOT HELD; recorded SHA-256 `{source['raw_hash']}` cannot be checked here"
     return "capture NOT HELD and no hash recorded"
+
+
+def feature_label(feature: dict[str, Any], sources: dict[str, dict[str, Any]]) -> str:
+    """Describe a feature value's sources and whether the value was checked against them."""
+
+    labels = [provenance_label(sources[source_id]) for source_id in feature["source_ids"]]
+    held = any(sources[source_id].get("raw_capture_path") for source_id in feature["source_ids"])
+    if held and feature["extraction_method"] != "exact_field":
+        labels.append("derived value NOT CHECKED against the capture")
+    return "; ".join(labels)
+
+
+def is_web_url(value: Any) -> bool:
+    if not isinstance(value, str) or not value or any(char.isspace() for char in value):
+        return False
+    try:
+        parts = urlsplit(value)
+        return parts.scheme in ("http", "https") and bool(parts.hostname)
+    except ValueError:
+        return False
+
+
+def validate_attribution(case: dict[str, Any], sources: list[dict[str, Any]]) -> list[str]:
+    """Reproduced data needs a usable licence link, repeated in the visible attribution."""
+
+    errors: list[str] = []
+    attribution = case.get("data_attribution") or ""
+    for source in sources:
+        if source["reuse_posture"] != "reproduction-authorized":
+            continue
+        licence = source["reuse_license_locator"]
+        if not is_web_url(licence):
+            errors.append(f"source_id {source['source_id']} reuse_license_locator must be a web URL")
+        elif licence not in attribution:
+            errors.append(f"case.data_attribution must include the licence URL {licence}")
+    return errors
+
+
+def validate_evidence_matches_source(
+    evidence: list[dict[str, Any]], sources: list[dict[str, Any]]
+) -> list[str]:
+    """The view shows the ledger's locator and hash, so evidence may not name different ones."""
+
+    by_id = {source["source_id"]: source for source in sources}
+    errors: list[str] = []
+    for record in evidence:
+        source = by_id.get(record["source_id"])
+        if source is None:
+            continue  # reported by the decision-readiness check
+        for field in ("source_locator", "raw_hash"):
+            if field in record and record[field] != source.get(field):
+                errors.append(
+                    f"evidence {record['evidence_id']} {field} does not match source_id "
+                    f"{source['source_id']}"
+                )
+    return errors
+
+
+def validate_observed(case: dict[str, Any], features: list[dict[str, Any]]) -> list[str]:
+    """Every cited evidence ID needs one observation: the link target and quoted-field check."""
+
+    observed = [observation["evidence_id"] for observation in case["observations"]]
+    errors = [
+        f"evidence {evidence_id} has more than one observation"
+        for evidence_id in sorted({item for item in observed if observed.count(item) > 1})
+    ]
+    cited = [(f"feature {item['feature_id']}", item["source_evidence_ids"]) for item in features]
+    cited += [
+        (f"decision claim {claim['decision_field']}", claim["evidence_ids"])
+        for claim in case["decision_claims"]
+    ]
+    if case.get("review"):
+        cited.append(("review", [item["evidence_id"] for item in case["review"]["rechecks"]]))
+    for name, evidence_ids in cited:
+        for evidence_id in evidence_ids:
+            if evidence_id not in observed:
+                errors.append(f"{name} cites evidence {evidence_id}, which has no observation")
+    return errors
+
+
+def validate_case_language(case: dict[str, Any]) -> list[str]:
+    texts = [(f"case.{field}", case[field]) for field in ("scope", "decision_impact_status")]
+    texts += [(f"case.gaps[{index}]", gap) for index, gap in enumerate(case["gaps"])]
+    texts += [
+        (f"case.observations[{index}].statement", observation["statement"])
+        for index, observation in enumerate(case["observations"])
+    ]
+    return [error for field, text in texts for error in validate_no_performance_promise(field, text)]
+
+
+def find_case(case_id: str, directories: list[Path]) -> dict[str, Any] | None:
+    """Find a case bundle by ID among the JSON files directly in ``directories``."""
+
+    for directory in directories:
+        for path in sorted(directory.glob("*.json")):
+            try:
+                bundle = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            case = bundle.get("case") if isinstance(bundle, dict) else None
+            if isinstance(case, dict) and case.get("case_id") == case_id:
+                return bundle
+    return None
+
+
+def validate_review_against_prior(case: dict[str, Any], prior: dict[str, Any]) -> list[str]:
+    """Check what the review says about the prior case against the prior case itself."""
+
+    review = case["review"]
+    prior_case = prior["case"]
+    parameters = prior_case["decision_parameters"]
+    errors: list[str] = []
+    for field, actual in (
+        ("prior_analysis_date", parameters["analysis_date"]),
+        ("prior_research_state", parameters["current_research_state"]),
+    ):
+        if review[field] != actual:
+            errors.append(f"case.review.{field} does not match the prior case: {actual!r}")
+    known = [record.get("evidence_id") for record in prior["evidence_records"]]
+    for item in review["rechecks"]:
+        if item["prior_evidence_id"] not in known:
+            errors.append(
+                f"case.review.rechecks: {item['prior_evidence_id']} is not in the prior case"
+            )
+    if review["outcome"] == "exposed_evidence_gap" and set(case["gaps"]) <= set(prior_case["gaps"]):
+        errors.append("case.review.outcome exposed_evidence_gap needs a gap the prior case did not list")
+    return errors
 
 
 def validate_decision_claims(case: dict[str, Any], evidence_ids: set[str]) -> list[str]:
@@ -133,6 +263,14 @@ def validate_review(case: dict[str, Any], evidence_ids: set[str]) -> list[str]:
             errors.append("case.review.rechecks need prior_evidence_id and an unchanged/changed result")
     if errors:
         return errors
+    if review["prior_case_id"] == case["case_id"]:
+        errors.append("case.review.prior_case_id must name a different case")
+    try:
+        prior_date = date.fromisoformat(review["prior_analysis_date"])
+        if prior_date > date.fromisoformat(case["decision_parameters"]["analysis_date"]):
+            errors.append("case.review.prior_analysis_date is after this case's analysis_date")
+    except ValueError:
+        errors.append("case.review.prior_analysis_date must be an ISO date")
     errors.extend(validate_no_performance_promise("case.review.finding", review["finding"]))
     changed = review["prior_research_state"] != case["decision_parameters"]["current_research_state"]
     if changed != (review["outcome"] == "changed_research_state"):
@@ -144,9 +282,10 @@ def validate_captures(
     case: dict[str, Any],
     evidence: list[dict[str, Any]],
     sources: list[dict[str, Any]],
+    features: list[dict[str, Any]],
     capture_dir: Path | None,
 ) -> list[str]:
-    """Check held captures by hash, and each observation's quoted fields against them."""
+    """Check held captures by hash, then quoted fields and exact feature values against them."""
 
     errors: list[str] = []
     captures: dict[str, Any] = {}
@@ -161,11 +300,15 @@ def validate_captures(
         if capture_dir is None:
             errors.append(f"source_id {source_id} capture cannot be checked without capture_dir")
             continue
-        path = (capture_dir / relative).resolve()
-        if not path.is_relative_to(capture_dir.resolve()) or not path.is_file():
-            errors.append(f"source_id {source_id} capture is missing: {relative}")
+        try:
+            path = (capture_dir / relative).resolve()
+            if not path.is_relative_to(capture_dir.resolve()) or not path.is_file():
+                errors.append(f"source_id {source_id} capture is missing: {relative}")
+                continue
+            content = path.read_bytes()
+        except (OSError, RuntimeError, ValueError) as exc:
+            errors.append(f"source_id {source_id} raw_capture_path is unusable: {exc}")
             continue
-        content = path.read_bytes()
         if hashlib.sha256(content).hexdigest() != source.get("raw_hash"):
             errors.append(f"source_id {source_id} capture does not match raw_hash")
             continue
@@ -173,6 +316,7 @@ def validate_captures(
             captures[source_id] = json.loads(content)
         except ValueError:
             errors.append(f"source_id {source_id} capture is not readable JSON")
+    feature_fields: dict[str, list[tuple[str, Any]]] = {}
     source_by_evidence = {record["evidence_id"]: record["source_id"] for record in evidence}
     for observation in case["observations"]:
         evidence_id = observation["evidence_id"]
@@ -201,6 +345,25 @@ def validate_captures(
                     f"observation {evidence_id}: {field['pointer']} is {actual!r} in the capture, "
                     f"not {field['value']!r}"
                 )
+            if isinstance(field.get("feature_id"), str):
+                feature_fields.setdefault(field["feature_id"], []).append((evidence_id, actual))
+    for feature in features:
+        feature_id = feature["feature_id"]
+        if feature["extraction_method"] != "exact_field" or not captures.keys() & set(
+            feature["source_ids"]
+        ):
+            continue
+        quoted = feature_fields.get(feature_id, [])
+        if len(quoted) != 1 or quoted[0][0] not in feature["source_evidence_ids"]:
+            errors.append(
+                f"feature {feature_id} needs exactly one quoted field with its feature_id "
+                "in an observation it cites"
+            )
+        elif quoted[0][1] != feature["feature_value"]:
+            errors.append(
+                f"feature {feature_id} is {quoted[0][1]!r} in the capture, "
+                f"not {feature['feature_value']!r}"
+            )
     return errors
 
 
@@ -221,7 +384,11 @@ def render_decision_claims(packet: dict[str, Any], as_of: date) -> list[str]:
     }
     evidence = {record["evidence_id"]: record for record in packet["evidence_records"]}
     sources = {source["source_id"]: source for source in packet["source_ledger_records"]}
-    lines: list[str] = []
+    lines = [
+        "\"Verified\" means that the stored file matches its hash and contains the quoted "
+        "fields. It does not cover the wording of an observation or an interpretation.",
+        "",
+    ]
     for claim in packet["case"]["decision_claims"]:
         field = claim["decision_field"]
         lines.extend(
@@ -241,7 +408,7 @@ def render_decision_claims(packet: dict[str, Any], as_of: date) -> list[str]:
             lines.extend(
                 [
                     f"- **Rests on observation** [`{evidence_id}`](#{evidence_id})",
-                    f"  - Source: [{source['source_name']}]({record['source_locator']}), "
+                    f"  - Source: [{source['source_name']}]({source['source_locator']}), "
                     f"{source['publisher']}, collected {source['collected_at']}",
                     f"  - Provenance: {provenance_label(source)}",
                     f"  - Rights: {rights_label(source)}",
@@ -270,6 +437,8 @@ def render_review(packet: dict[str, Any]) -> list[str]:
         f"- **Outcome:** {review['outcome']}",
         f"- **Finding:** {review['finding']}",
     ]
+    if not packet["prior_case_found"]:
+        lines.append("- **Prior case NOT FOUND:** the comparison above could not be checked")
     if review["reviewer_kind"] == "agent":
         lines.append(
             "- **Reviewer:** agent. This measures the example's research state only; "

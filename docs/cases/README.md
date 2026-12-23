@@ -40,11 +40,17 @@ decision-impact claim.
 The [review case](../../cases/finland/nokia-prh-issuer-review-2026-12-23.json)
 asks the same question of a newer PRH response. PRH's CC BY 4.0 terms allow
 reproduction, so the unmodified response is held in
-[captures](../../cases/finland/captures/prh-ytj-0112038-9-2026-12-23.json).
+[captures](../../cases/finland/captures/prh-ytj-0112038-9-2026-12-23.json) with an
+[attribution notice](../../cases/finland/captures/NOTICE.md).
 The renderer checks its SHA-256 and compares every quoted field with it. The
 first response was not kept, so the original case shows "capture NOT HELD".
 
-An agent did this review. It compares the example's research state before and
+The October case was amended on 2026-12-23: `decision_claims` were added, and
+"English parallel name" was removed as a description of "Nokia Corporation". Its
+sources, evidence links and decision are unchanged.
+
+An agent did this review. The gaps are the ones the October case already
+listed, so the outcome is `preserved_non_decision`. The review compares the example's research state before and
 after; relevance to a person's decision is still not measured.
 
 ## Reading a claim back to its source
@@ -52,7 +58,19 @@ after; relevance to a person's decision is still not measured.
 Under "Claims and their sources", each interpretive statement in the decision
 view names the observations it rests on, with the source link, provenance,
 rights, freshness, confidence and uncertainty. A statement without evidence is
-shown as "NO SOURCE". Freshness is recalculated for the reading date:
+shown as "NO SOURCE".
+
+`case.decision_claims` is required. It must trace `rationale`,
+`likely_action_implication` and `value_of_information_note` once each, and every
+cited evidence ID needs an observation. A review's `prior_case_id` is looked up
+beside the case file and in `cases/`; if it is absent, the view says so.
+
+"Verified" means that the stored file matches its SHA-256 and contains the quoted
+fields. It does not cover the sentence written about them. An `exact_field`
+feature must equal the quoted field that carries its `feature_id`; other features
+are shown as not checked.
+
+Freshness is recalculated for the reading date:
 
 | Recorded status and update frequency | Shown as |
 |---|---|

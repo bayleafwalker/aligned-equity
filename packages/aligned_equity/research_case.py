@@ -6,15 +6,22 @@ from pathlib import Path
 from typing import Any
 
 from aligned_equity.claim_trace import (
+    feature_label,
+    find_case,
     freshness_at,
     freshness_label,
     provenance_label,
     render_decision_claims,
     render_review,
     rights_label,
+    validate_attribution,
     validate_captures,
+    validate_case_language,
     validate_decision_claims,
+    validate_evidence_matches_source,
+    validate_observed,
     validate_review,
+    validate_review_against_prior,
 )
 from aligned_equity.evidence import build_decision_output, validate_evidence_record
 from aligned_equity.features import validate_feature_record
@@ -74,6 +81,9 @@ def _validate_case_shape(bundle: Any) -> list[str]:
     gaps = case.get("gaps")
     if not isinstance(gaps, list) or any(not isinstance(gap, str) for gap in gaps):
         errors.append("case.gaps must be an array of strings")
+    amendments = case.get("amendments", [])
+    if not isinstance(amendments, list) or any(not isinstance(item, str) for item in amendments):
+        errors.append("case.amendments must be an array of strings when present")
     if "data_attribution" in case and not isinstance(case["data_attribution"], str):
         errors.append("case.data_attribution must be a string when present")
 
@@ -113,7 +123,8 @@ def build_research_case_packet(
 ) -> tuple[dict[str, Any], list[str]]:
     """Validate and join a bounded research case using the existing contracts.
 
-    ``capture_dir`` is the directory that ``raw_capture_path`` values are relative to.
+    ``capture_dir`` is the directory of the case file; ``raw_capture_path`` is relative to it.
+    A reviewed prior case is looked up there, then in the repository's ``cases`` directories.
     """
 
     errors = _validate_case_shape(bundle)
@@ -159,10 +170,9 @@ def build_research_case_packet(
         errors.extend(validate_feature_record(feature, schema_dir))
     if errors:
         return {}, errors
-    if any(source.get("reuse_posture") == "reproduction-authorized" for source in sources) and not case.get(
-        "data_attribution"
-    ):
-        errors.append("case must include data_attribution for reproduced licensed source data")
+    errors.extend(validate_attribution(case, sources))
+    errors.extend(validate_evidence_matches_source(evidence, sources))
+    errors.extend(validate_case_language(case))
 
     source_ids = {record["source_id"] for record in sources}
     evidence_by_id = {record["evidence_id"]: record for record in evidence}
@@ -224,9 +234,22 @@ def build_research_case_packet(
                 f"case observation references unknown evidence_id "
                 f"{observation.get('evidence_id', '[missing]')}"
             )
-    errors.extend(validate_decision_claims(case, set(evidence_by_id)))
-    errors.extend(validate_review(case, set(evidence_by_id)))
-    errors.extend(validate_captures(case, evidence, sources, capture_dir))
+    claim_errors = validate_decision_claims(case, set(evidence_by_id))
+    claim_errors.extend(validate_review(case, set(evidence_by_id)))
+    errors.extend(claim_errors)
+    prior = None
+    if not claim_errors:
+        errors.extend(validate_observed(case, features))
+        if case.get("review"):
+            directories = [capture_dir] if capture_dir else []
+            directories += sorted((schema_dir.parent / "cases").glob("*/"))
+            prior = find_case(case["review"]["prior_case_id"], directories)
+            if prior is not None:
+                prior_errors = _validate_case_shape(prior)
+                errors.extend(f"prior case: {error}" for error in prior_errors)
+                if not prior_errors:
+                    errors.extend(validate_review_against_prior(case, prior))
+    errors.extend(validate_captures(case, evidence, sources, features, capture_dir))
     if errors:
         return {}, errors
 
@@ -246,6 +269,7 @@ def build_research_case_packet(
         "evidence_records": evidence,
         "feature_records": features,
         "decision_output": decision,
+        "prior_case_found": prior is not None,
     }, []
 
 
@@ -270,13 +294,13 @@ def render_research_case_markdown(packet: dict[str, Any], as_of: date | None = N
         "",
         "## Sources",
         "",
-        "| Source | Observed | Freshness | Readiness | Reuse posture |",
-        "|---|---|---|---|---|",
+        "| Source | Provenance | Observed | Freshness | Readiness | Reuse posture |",
+        "|---|---|---|---|---|---|",
     ]
     for source in packet["source_ledger_records"]:
         lines.append(
             f"| [{source['source_name']}]({source['source_locator']}) "
-            f"(`{source['source_id']}`) | {source['observed_at']} | "
+            f"(`{source['source_id']}`) | {provenance_label(source)} | {source['observed_at']} | "
             f"{freshness_label(source, as_of)} | "
             f"{source['extraction_readiness']} | {rights_label(source)} |"
         )
@@ -284,6 +308,9 @@ def render_research_case_markdown(packet: dict[str, Any], as_of: date | None = N
     lines.extend(f"- `{source['source_id']}`: {source['reuse_posture_notes']}" for source in sources.values())
     if case.get("data_attribution"):
         lines.extend(["", f"**Attribution:** {case['data_attribution']}"])
+
+    for amendment in case.get("amendments", []):
+        lines.extend(["", f"**Amended:** {amendment}"])
 
     lines.extend(["", "## Source observations", ""])
     for observation in case.get("observations", []):
@@ -294,7 +321,7 @@ def render_research_case_markdown(packet: dict[str, Any], as_of: date | None = N
                 f"### {record['evidence_id']}",
                 "",
                 f"**Source section:** {observation['source_section']}  ",
-                f"**Source:** [{source['source_name']}]({record['source_locator']})  ",
+                f"**Source:** [{source['source_name']}]({source['source_locator']})  ",
                 f"**Provenance:** {provenance_label(source)}  ",
                 f"**Confidence:** source {record['source_confidence']}; extraction "
                 f"{record['extraction_confidence']}; interpretation {record['interpretation_confidence']}",
@@ -327,14 +354,14 @@ def render_research_case_markdown(packet: dict[str, Any], as_of: date | None = N
             [
                 f"### `{feature_key}` ({unit})",
                 "",
-                "| Observation | Value | Scope | Comparability |",
-                "|---|---:|---|---|",
+                "| Observation | Value | Source status | Scope | Comparability |",
+                "|---|---:|---|---|---|",
             ]
         )
         for feature in ordered:
             period = feature.get("period_start", feature.get("effective_date", feature["observed_at"]))
             lines.append(
-                f"| {period} | {feature['feature_value']} | "
+                f"| {period} | {feature['feature_value']} | {feature_label(feature, sources)} | "
                 f"{feature['accounting_scope']} | {feature['same_firm_comparable']} |"
             )
         lines.extend(["", ordered[0]["comparability_notes"], ""])

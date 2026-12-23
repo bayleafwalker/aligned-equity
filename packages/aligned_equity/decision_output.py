@@ -16,11 +16,31 @@ CAUSAL_LANGUAGE_PATTERN = re.compile(
 
 # Decision relevance is about research states, never about how a security will perform.
 PERFORMANCE_PROMISE_PATTERN = re.compile(
-    r"\b(outperform\w*|underperform\w*|price target|target price|upside|"
+    r"\b(outperform\w*|underperform\w*|price targets?|target prices?|upside|"
     r"(?:expected|excess|future|guaranteed) returns?|guarantee[sd]?|"
     r"will (?:rise|fall|gain|appreciate|beat))\b",
     re.IGNORECASE,
 )
+# A disclaimer negates the act of predicting ("does not predict upside"). A negated outcome
+# ("will not outperform") is still a performance statement, so plain negation is not enough.
+_PREDICTING = (
+    r"(?:claim|promis|predict|forecast|estimat|impl|guarante|suggest|assess|measur|"
+    r"indicat|expect|calculat|provid|support|offer|mak|state|represent)\w*"
+)
+_DISCLAIMER_BEFORE = re.compile(
+    rf"(?:\b(?:not|never|cannot|nor|without)\b|n't\b)\s+(?:\w+\s+){{0,2}}?{_PREDICTING}|"
+    rf"\bno\s+(?:\w+\s+)?{_PREDICTING}",
+    re.IGNORECASE,
+)
+# "no price target" and "not a guarantee" disclaim; "no upside" is itself a prediction.
+_DIRECT_NEGATION = re.compile(r"\b(?:no|not)\s+(?:an?\s+|any\s+)?$", re.IGNORECASE)
+_NOT_DIRECTLY_NEGATABLE = re.compile(r"(?:out|under)perform|will |upside", re.IGNORECASE)
+_DISCLAIMER_AFTER = re.compile(
+    rf"\s+(?:is|are|was|were)\s+(?:not|never)\s+(?:\w+\s+)?{_PREDICTING}", re.IGNORECASE
+)
+_CLAUSE_BREAK = re.compile(r"[.;:!?]|\b(?:but|however|although|because|so|yet)\b", re.IGNORECASE)
+_ASSERTIVE_MATCH = re.compile(r"(?:out|under)perform|will ", re.IGNORECASE)
+_ASSERTIVE_TAIL = re.compile(r"\s+(?:is|are|looks?|remains?)\b", re.IGNORECASE)
 
 
 def validate_decision_output(payload: dict[str, Any], schema_dir: Path) -> list[str]:
@@ -41,10 +61,26 @@ def validate_decision_output(payload: dict[str, Any], schema_dir: Path) -> list[
 
 
 def validate_no_performance_promise(field_name: str, text: str) -> list[str]:
-    match = PERFORMANCE_PROMISE_PATTERN.search(text)
-    if match:
-        return [f"{field_name} makes an investment-performance statement: {match.group(0)!r}"]
-    return []
+    return [
+        f"{field_name} makes an investment-performance statement: {match.group(0)!r}"
+        for match in PERFORMANCE_PROMISE_PATTERN.finditer(text)
+        if not _is_disclaimed(text, match)
+    ]
+
+
+def _is_disclaimed(text: str, match: re.Match[str]) -> bool:
+    tail = text[match.end() :]
+    if _DISCLAIMER_AFTER.match(tail):
+        return True
+    clause = _CLAUSE_BREAK.split(text[: match.start()])[-1]
+    if _ASSERTIVE_MATCH.match(match.group(0)) or _ASSERTIVE_TAIL.match(tail):
+        # After a comma, a verb starts a new statement; a noun may continue a list.
+        clause = clause.split(",")[-1]
+    if _DISCLAIMER_BEFORE.search(clause):
+        return True
+    return not _NOT_DIRECTLY_NEGATABLE.match(match.group(0)) and bool(
+        _DIRECT_NEGATION.search(clause)
+    )
 
 
 def _decision_text_fields(payload: dict[str, Any]) -> list[tuple[str, str]]:

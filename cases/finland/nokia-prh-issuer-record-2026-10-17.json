@@ -11,7 +11,7 @@
       {
         "evidence_id": "nokia-prh-entity-identity",
         "source_section": "GET /companies response: businessId, names and companyForms",
-        "statement": "The response maps Finnish Business ID 0112038-9 to the registered name Nokia Oyj and English parallel name Nokia Corporation, and describes the entity as a public limited company."
+        "statement": "The response maps Finnish Business ID 0112038-9 to the registered name Nokia Oyj, also lists the name Nokia Corporation, and describes the entity as a public limited company."
       },
       {
         "evidence_id": "nokia-prh-main-business-line",
@@ -61,6 +61,9 @@
         "evidence_ids": [],
         "uncertainty": "No additional source has been qualified, so whether one would answer the question is untested."
       }
+    ],
+    "amendments": [
+      "2026-12-23: decision_claims were added, and the description of \"Nokia Corporation\" as an English parallel name was removed because the kept evidence does not state it. The sources, evidence links and decision are unchanged."
     ]
   },
   "company": {
@@ -84,7 +87,7 @@
         "source_id": "prh-ytj-nokia-0112038-9-2026-10-17"
       }
     ],
-    "normalization_notes": "PRH YTJ Open Data lists Nokia Oyj as the registered Finnish name and Nokia Corporation as an English parallel name for business ID 0112038-9. This registry identity mapping does not establish the activity or performance of the wider consolidated group."
+    "normalization_notes": "PRH YTJ Open Data lists Nokia Oyj as the registered name and also lists the name Nokia Corporation for business ID 0112038-9. This registry identity mapping does not establish the activity or performance of the wider consolidated group."
   },
   "source_ledger_records": [
     {
@@ -134,7 +137,7 @@
       "source_confidence": "high",
       "extraction_confidence": "high",
       "interpretation_confidence": "high",
-      "confidence_notes": "Business ID, current registered name, English parallel name and company-form description were selected directly from the API response. The record does not describe the whole operating group.",
+      "confidence_notes": "Business ID, names and company-form description were selected directly from the API response. The record does not describe the whole operating group.",
       "same_firm_comparable": "no",
       "cross_firm_comparable": "partial",
       "period_alignment": "point-in-time",

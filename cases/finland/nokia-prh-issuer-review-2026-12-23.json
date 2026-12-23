@@ -11,7 +11,7 @@
       {
         "evidence_id": "nokia-prh-entity-identity-2026-12-23",
         "source_section": "GET /companies response: businessId, names and companyForms",
-        "statement": "The response maps Finnish Business ID 0112038-9 to the registered name Nokia Oyj and English parallel name Nokia Corporation, and describes the entity as a public limited company.",
+        "statement": "The response maps Finnish Business ID 0112038-9 to the registered name Nokia Oyj, also lists the name Nokia Corporation, and describes the entity as a public limited company.",
         "source_fields": [
           {
             "pointer": "/companies/0/businessId/value",
@@ -38,7 +38,8 @@
         "source_fields": [
           {
             "pointer": "/companies/0/mainBusinessLine/type",
-            "value": "70100"
+            "value": "70100",
+            "feature_id": "nokia-prh-main-business-line-code-2026-01-01-observed-2026-12-23"
           },
           {
             "pointer": "/companies/0/mainBusinessLine/descriptions/0/description",
@@ -111,8 +112,8 @@
           "result": "unchanged"
         }
       ],
-      "outcome": "exposed_evidence_gap",
-      "finding": "PRH reports the record as last modified on 2026-11-10, after the first snapshot, but the observed identity and main-business-line fields read the same. The first response was not kept, so what else changed cannot be determined. The question still cannot be answered from this source: governance, remuneration and financial evidence remain missing."
+      "outcome": "preserved_non_decision",
+      "finding": "PRH reports the record as last modified on 2026-11-10, after the first snapshot, but the observed identity and main-business-line fields read the same. The first response was not kept, so what else changed cannot be determined. The governance, remuneration and financial gaps are the ones the first case already listed, so the review found no new gap and no reason to change the watch state."
     }
   },
   "company": {
@@ -136,7 +137,7 @@
         "source_id": "prh-ytj-nokia-0112038-9-2026-12-23"
       }
     ],
-    "normalization_notes": "PRH YTJ Open Data lists Nokia Oyj as the registered Finnish name and Nokia Corporation as an English parallel name for business ID 0112038-9. This registry identity mapping does not establish the activity or performance of the wider consolidated group."
+    "normalization_notes": "PRH YTJ Open Data lists Nokia Oyj as the registered name and also lists the name Nokia Corporation for business ID 0112038-9. This registry identity mapping does not establish the activity or performance of the wider consolidated group."
   },
   "source_ledger_records": [
     {
@@ -187,7 +188,7 @@
       "source_confidence": "high",
       "extraction_confidence": "high",
       "interpretation_confidence": "high",
-      "confidence_notes": "Business ID, current registered name, English parallel name and company-form description were selected directly from the API response. The record does not describe the whole operating group.",
+      "confidence_notes": "Business ID, names and company-form description were selected directly from the API response. The record does not describe the whole operating group.",
       "same_firm_comparable": "no",
       "cross_firm_comparable": "partial",
       "period_alignment": "point-in-time",

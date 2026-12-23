@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import json
 import shutil
 from datetime import date
@@ -9,6 +10,7 @@ from typing import Any, Callable
 import pytest
 from aligned_equity.claim_trace import freshness_at
 from aligned_equity.contracts import SCHEMA_DIR
+from aligned_equity.decision_output import validate_no_performance_promise
 from aligned_equity.research_case import build_research_case_packet, render_research_case_markdown
 
 from apps.research_case import main
@@ -210,3 +212,191 @@ def test_review_measures_research_state_against_the_actual_prior_case() -> None:
 def test_cli_renders_the_review_at_a_chosen_date(capsys: pytest.CaptureFixture[str]) -> None:
     assert main([str(REVIEW), "--as-of", "2027-01-23"]) == 0
     assert "STALE (checked 2026-12-23, 31 days before 2027-01-23" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("source_locator", "https://example.org/other"), ("raw_hash", "0" * 64)],
+)
+@pytest.mark.parametrize("path", [PRIOR, REVIEW])
+def test_evidence_may_not_name_a_different_source_than_the_ledger(
+    path: Path, field: str, value: str
+) -> None:
+    bundle = _load(path)
+    bundle["evidence_records"][0][field] = value
+
+    assert any(f"{field} does not match source_id" in error for error in _errors(bundle))
+
+
+def test_links_use_the_source_records_own_locator() -> None:
+    packet, errors = build_research_case_packet(_load(), SCHEMA_DIR, CASE_DIR)
+    assert errors == []
+    packet = copy.deepcopy(packet)
+    for record in packet["evidence_records"]:
+        record["source_locator"] = "https://example.org/other"
+
+    assert "example.org" not in render_research_case_markdown(packet, REVIEW_DAY)
+
+
+def test_fixture_is_labelled_in_source_and_feature_rows() -> None:
+    bundle = _load()
+    bundle["source_ledger_records"][0]["retrieval_method"] = "fixture"
+    markdown = _render(bundle)
+    source_row = next(line for line in markdown.splitlines() if line.startswith("| [PRH"))
+    feature_row = next(line for line in markdown.splitlines() if "| 70100 |" in line)
+    assert "FIXTURE: not real company evidence" in source_row
+    assert "current" not in source_row
+    assert "FIXTURE: not real company evidence" in feature_row
+
+
+def test_fixture_is_labelled_without_observations_claims_or_features() -> None:
+    bundle = _load(PRIOR)
+    bundle["source_ledger_records"][0]["retrieval_method"] = "fixture"
+    bundle["feature_records"] = []
+    bundle["case"]["observations"] = []
+    for claim in bundle["case"]["decision_claims"]:
+        claim["evidence_ids"] = []
+
+    assert "FIXTURE: not real company evidence" in _render(bundle)
+
+
+@pytest.mark.parametrize("path", [PRIOR, REVIEW])
+def test_every_cited_evidence_id_needs_one_observation(path: Path) -> None:
+    bundle = _load(path)
+    observations = bundle["case"]["observations"]
+    removed = observations.pop(0)
+    errors = _errors(bundle)
+    assert any(
+        f"decision claim rationale cites evidence {removed['evidence_id']}" in error
+        for error in errors
+    )
+
+    observations[:] = [removed]
+    assert any("feature " in e and "has no observation" in e for e in _errors(bundle))
+
+    observations.append(removed)
+    assert any("has more than one observation" in error for error in _errors(bundle))
+
+
+def test_feature_value_is_checked_against_the_capture() -> None:
+    bundle = _load()
+    bundle["feature_records"][0]["feature_value"] = "62010"
+    assert any("is '70100' in the capture, not '62010'" in error for error in _errors(bundle))
+
+    bundle = _load()
+    bundle["case"]["observations"][1]["source_fields"][0].pop("feature_id")
+    assert any("needs exactly one quoted field" in error for error in _errors(bundle))
+
+    bundle["feature_records"][0]["extraction_method"] = "manual_coding"
+    assert "derived value NOT CHECKED against the capture" in _render(bundle)
+
+
+@pytest.mark.parametrize(
+    ("mutate", "message"),
+    [
+        (
+            lambda review: review["rechecks"][0].update(prior_evidence_id="invented"),
+            "invented is not in the prior case",
+        ),
+        (_set_review(prior_analysis_date="2026-10-16"), "prior_analysis_date does not match"),
+        (_set_review(prior_analysis_date="last autumn"), "must be an ISO date"),
+        (_set_review(prior_analysis_date="2027-01-01"), "is after this case's analysis_date"),
+        (_set_review(outcome="exposed_evidence_gap"), "needs a gap the prior case did not list"),
+        (
+            _set_review(prior_case_id="nokia-prh-issuer-source-adequacy-review-2026-12-23"),
+            "must name a different case",
+        ),
+    ],
+)
+def test_review_must_agree_with_the_prior_case(
+    mutate: Callable[[dict[str, Any]], Any], message: str
+) -> None:
+    bundle = _load()
+    takes_review = message == "invented is not in the prior case"
+    mutate(bundle["case"]["review"] if takes_review else bundle["case"])
+
+    assert any(message in error for error in _errors(bundle))
+
+
+def test_review_of_a_case_that_is_not_in_the_repository_says_so() -> None:
+    bundle = _load()
+    assert "Prior case NOT FOUND" not in _render(bundle)
+
+    bundle["case"]["review"]["prior_case_id"] = "elsewhere"
+    assert "Prior case NOT FOUND" in _render(bundle)
+
+
+def test_nul_in_capture_path_is_a_validation_error() -> None:
+    bundle = _load()
+    bundle["source_ledger_records"][0]["raw_capture_path"] = "captures/a\0b.json"
+
+    assert any("prh-ytj-nokia" in error and "capture" in error for error in _errors(bundle))
+
+
+@pytest.mark.parametrize(
+    "mutate",
+    [
+        lambda case: case.update(scope="Nokia will outperform."),
+        lambda case: case["gaps"].append("The upside is not yet priced in."),
+        lambda case: case.update(decision_impact_status="Guaranteed returns."),
+        lambda case: case["observations"][0].update(statement="Shares will rise."),
+    ],
+)
+def test_performance_check_covers_all_case_prose(mutate: Callable[[dict[str, Any]], Any]) -> None:
+    bundle = _load()
+    mutate(bundle["case"])
+
+    assert any("investment-performance" in error for error in _errors(bundle))
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "This view does not predict upside, expected returns, or a price target.",
+        "It makes no claim that the shares will rise.",
+        "This is not a guarantee of future returns.",
+        "No price target is given.",
+        "Future returns are not assessed.",
+        "The record cannot support any statement about expected returns.",
+    ],
+)
+def test_honest_performance_disclaimers_are_accepted(text: str) -> None:
+    assert validate_no_performance_promise("text", text) == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Nokia will not outperform.",
+        "There is no upside.",
+        "There is no doubt the shares will rise.",
+        "This does not predict revenue, but upside is likely.",
+        "This does not predict revenue, and Nokia will outperform.",
+        "We do not predict upside. Expected returns are high.",
+    ],
+)
+def test_negation_elsewhere_does_not_excuse_a_performance_statement(text: str) -> None:
+    assert validate_no_performance_promise("text", text) != []
+
+
+@pytest.mark.parametrize("locator", [" ", "CC BY 4.0", "https://", "ftp://example.org/licence"])
+def test_licence_locator_must_be_a_web_url(locator: str) -> None:
+    bundle = _load()
+    bundle["source_ledger_records"][0]["reuse_license_locator"] = locator
+
+    assert any("reuse_license_locator must be a web URL" in e for e in _errors(bundle))
+
+
+@pytest.mark.parametrize("attribution", ["", " ", "Data: PRH, CC BY 4.0."])
+def test_attribution_must_include_the_licence_url(attribution: str) -> None:
+    bundle = _load()
+    bundle["case"]["data_attribution"] = attribution
+
+    assert any("data_attribution must include the licence URL" in e for e in _errors(bundle))
+
+
+def test_name_type_not_in_the_capture_is_not_asserted() -> None:
+    for path in (PRIOR, REVIEW):
+        bundle = _load(path)
+        bundle["case"].pop("amendments", None)
+        assert "parallel name" not in json.dumps(bundle)

@@ -55,8 +55,10 @@ also applies ingestion readiness gates through
 ## Investment-Performance Guardrail
 
 Decision text must not promise or predict investment performance. A phrase check
-rejects common forms such as "outperform", "upside" and "expected returns"; it does
-not replace review. Decision relevance is measured only as a research state before
+rejects common forms such as "outperform", "upside" and "expected returns", but
+accepts disclaimers such as "does not predict returns". It does not replace review.
+In research cases it also covers scope, gaps, decision-impact status, observation
+statements and review findings. Decision relevance is measured only as a research state before
 and after a follow-up review.
 
 ## Causal-Claim Guardrails
