@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from datetime import date
 from pathlib import Path
 from typing import Sequence
 
@@ -15,6 +16,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     parser.add_argument("case_file", type=Path, help="JSON case bundle")
     parser.add_argument("--output", type=Path, help="write Markdown here instead of stdout")
+    parser.add_argument(
+        "--as-of",
+        type=date.fromisoformat,
+        default=None,
+        help="judge source freshness at this ISO date (default: today)",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -22,11 +29,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     except (OSError, json.JSONDecodeError) as exc:
         print(f"cannot read case bundle: {exc}", file=sys.stderr)
         return 2
-    packet, errors = build_research_case_packet(bundle)
+    packet, errors = build_research_case_packet(bundle, capture_dir=args.case_file.parent)
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1
-    markdown = render_research_case_markdown(packet)
+    markdown = render_research_case_markdown(packet, args.as_of)
     if args.output:
         args.output.write_text(markdown, encoding="utf-8")
     else:
