@@ -8,7 +8,7 @@ Execute accepted work while keeping verification close to the changed surface.
 
 - The accepted scope or active sprint item.
 - The relevant architecture, specification, schema, and test contracts.
-- Live `sprintctl` item and claim state when the work is sprint-scoped.
+- Live `sprintctl` item and reservation state when the work is sprint-scoped.
 
 ## Required checks
 

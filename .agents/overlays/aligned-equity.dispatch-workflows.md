@@ -20,15 +20,12 @@
 - Load the repo-local environment before using sprintctl or kctl:
   `SPRINTCTL_DB=${repo_root}/.sprintctl/sprintctl.db`,
   `KCTL_DB=${repo_root}/.kctl/kctl.db`, and `KCTL_PROJECT=aligned-equity`.
-- Prefer `tools/workflow.sh` for `sprint-resume`, `claim-recover`,
-  `claim-heartbeat`, `item-verify-auth`, `snapshot-refresh`, and
-  `knowledge-publish`. It enforces the local database paths and records claim
-  identity consistently.
-- Claim recovery tokens under `.sprintctl/claims/` are local crash-recovery
-  aids, not authority to adopt another identity. Follow `sprintctl
-  agent-protocol --json` for actual claim ownership and handoff rules.
+- Prefer `tools/workflow.sh` for `sprint-resume`, `reservation-touch`,
+  `item-verify-auth`, `snapshot-refresh`, and `knowledge-publish`.
+- Reservations are advisory and have no tokens. Follow `sprintctl
+  agent-protocol --json` for reserve, reassign and release.
 - Use three-word hyphenated sprint codenames. Consult live sprintctl state rather
-  than a committed snapshot before creating, resuming, or claiming work.
+  than a committed snapshot before creating, resuming, or reserving work.
 
 ## Verification and documentation
 

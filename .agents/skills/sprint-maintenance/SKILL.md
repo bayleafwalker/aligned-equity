@@ -59,7 +59,7 @@ Keep sprintctl execution state trustworthy by diagnosing health, stale reservati
 ## Output contract
 
 - A diagnostic report distinguishes observed warnings from approved state changes.
-- Claims, takeups, refs, dependencies, and active-item health have been checked against live state.
+- Reservations, takeups, refs, dependencies, and active-item health have been checked against live state.
 - Every mutation has an explicit rationale and result; `--auto-close` has operator approval.
 - Carryover and tooling gaps are visible to the appropriate backlog rather than silently deferred.
 
