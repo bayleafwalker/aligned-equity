@@ -39,6 +39,12 @@ _DISCLAIMER_AFTER = re.compile(
     rf"\s+(?:is|are|was|were)\s+(?:not|never)\s+(?:\w+\s+)?{_PREDICTING}", re.IGNORECASE
 )
 _CLAUSE_BREAK = re.compile(r"[.;:!?]|\b(?:but|however|although|because|so|yet)\b", re.IGNORECASE)
+# "does not provide X and shows Y": a finite verb after "and" starts a new statement.
+_NEW_PREDICATE = re.compile(
+    r"\band\s+(?=(?:\w+ly\s+)?(?:shows|has|have|offers|carries|suggests|indicates|presents|"
+    r"implies|provides|supports|gives|points|reveals|looks|sees|expects|predicts|is|are|will)\b)",
+    re.IGNORECASE,
+)
 _ASSERTIVE_MATCH = re.compile(r"(?:out|under)perform|will ", re.IGNORECASE)
 _ASSERTIVE_TAIL = re.compile(r"\s+(?:is|are|looks?|remains?)\b", re.IGNORECASE)
 
@@ -73,6 +79,7 @@ def _is_disclaimed(text: str, match: re.Match[str]) -> bool:
     if _DISCLAIMER_AFTER.match(tail):
         return True
     clause = _CLAUSE_BREAK.split(text[: match.start()])[-1]
+    clause = _NEW_PREDICATE.split(clause)[-1]
     if _ASSERTIVE_MATCH.match(match.group(0)) or _ASSERTIVE_TAIL.match(tail):
         # After a comma, a verb starts a new statement; a noun may continue a list.
         clause = clause.split(",")[-1]

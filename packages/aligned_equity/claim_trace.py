@@ -94,7 +94,7 @@ def is_web_url(value: Any) -> bool:
 
 
 def validate_attribution(case: dict[str, Any], sources: list[dict[str, Any]]) -> list[str]:
-    """Reproduced data needs a usable licence link, repeated in the visible attribution."""
+    """Reproduced data needs a usable licence link and publisher name in the attribution."""
 
     errors: list[str] = []
     attribution = case.get("data_attribution") or ""
@@ -102,6 +102,8 @@ def validate_attribution(case: dict[str, Any], sources: list[dict[str, Any]]) ->
         if source["reuse_posture"] != "reproduction-authorized":
             continue
         licence = source["reuse_license_locator"]
+        if source["publisher"] not in attribution:
+            errors.append(f"case.data_attribution must name the source: {source['publisher']}")
         if not is_web_url(licence):
             errors.append(f"source_id {source['source_id']} reuse_license_locator must be a web URL")
         elif licence not in attribution:
@@ -154,6 +156,7 @@ def validate_observed(case: dict[str, Any], features: list[dict[str, Any]]) -> l
 def validate_case_language(case: dict[str, Any]) -> list[str]:
     texts = [(f"case.{field}", case[field]) for field in ("scope", "decision_impact_status")]
     texts += [(f"case.gaps[{index}]", gap) for index, gap in enumerate(case["gaps"])]
+    texts += [(f"case.amendments[{index}]", text) for index, text in enumerate(case.get("amendments", []))]
     texts += [
         (f"case.observations[{index}].statement", observation["statement"])
         for index, observation in enumerate(case["observations"])
@@ -190,14 +193,37 @@ def validate_review_against_prior(case: dict[str, Any], prior: dict[str, Any]) -
         if review[field] != actual:
             errors.append(f"case.review.{field} does not match the prior case: {actual!r}")
     known = [record.get("evidence_id") for record in prior["evidence_records"]]
+    before = {item["evidence_id"]: item for item in prior_case["observations"]}
+    after = {item["evidence_id"]: item for item in case["observations"]}
     for item in review["rechecks"]:
-        if item["prior_evidence_id"] not in known:
-            errors.append(
-                f"case.review.rechecks: {item['prior_evidence_id']} is not in the prior case"
-            )
+        prior_id = item["prior_evidence_id"]
+        if prior_id not in known:
+            errors.append(f"case.review.rechecks: {prior_id} is not in the prior case")
+        elif prior_id not in before:
+            errors.append(f"case.review.rechecks: {prior_id} has no observation to compare with")
+        elif item["evidence_id"] in after:
+            actual = _compare_observations(before[prior_id], after[item["evidence_id"]])
+            if item["result"] != actual:
+                errors.append(
+                    f"case.review.rechecks: {item['evidence_id']} is recorded {item['result']} "
+                    f"but compares {actual} with {prior_id}"
+                )
     if review["outcome"] == "exposed_evidence_gap" and set(case["gaps"]) <= set(prior_case["gaps"]):
         errors.append("case.review.outcome exposed_evidence_gap needs a gap the prior case did not list")
     return errors
+
+
+def _compare_observations(prior: dict[str, Any], current: dict[str, Any]) -> str:
+    """Compare the statement, and the quoted values where the prior observation has them."""
+
+    same = prior["statement"] == current["statement"]
+    if prior.get("source_fields"):
+        values = [
+            sorted(json.dumps(field.get("value"), sort_keys=True) for field in item.get("source_fields", []))
+            for item in (prior, current)
+        ]
+        same = same and values[0] == values[1]
+    return "unchanged" if same else "changed"
 
 
 def validate_decision_claims(case: dict[str, Any], evidence_ids: set[str]) -> list[str]:
@@ -345,7 +371,23 @@ def validate_captures(
                     f"observation {evidence_id}: {field['pointer']} is {actual!r} in the capture, "
                     f"not {field['value']!r}"
                 )
-            if isinstance(field.get("feature_id"), str):
+            if "feature_id" in field:
+                feature = next(
+                    (item for item in features if item["feature_id"] == field["feature_id"]), None
+                )
+                if feature is None:
+                    errors.append(
+                        f"observation {evidence_id}: unknown feature_id {field['feature_id']!r}"
+                    )
+                    continue
+                if (
+                    feature["extraction_method"] != "exact_field"
+                    or evidence_id not in feature["source_evidence_ids"]
+                ):
+                    errors.append(
+                        f"observation {evidence_id}: feature_id {feature['feature_id']} belongs only "
+                        "on an exact_field feature's quoted field in an observation it cites"
+                    )
                 feature_fields.setdefault(field["feature_id"], []).append((evidence_id, actual))
     for feature in features:
         feature_id = feature["feature_id"]
@@ -437,6 +479,11 @@ def render_review(packet: dict[str, Any]) -> list[str]:
         f"- **Outcome:** {review['outcome']}",
         f"- **Finding:** {review['finding']}",
     ]
+    if packet["prior_case_found"]:
+        lines.append(
+            "- **Compared:** observation text, and quoted values where the prior case holds them; "
+            "the two sources themselves are not compared"
+        )
     if not packet["prior_case_found"]:
         lines.append("- **Prior case NOT FOUND:** the comparison above could not be checked")
     if review["reviewer_kind"] == "agent":

@@ -41,3 +41,18 @@ only when a later sprint accepts that scope.
 - Nasdaq:
   [Helsinki market](https://www.nasdaq.com/solutions/european-markets/helsinki)
   and company announcement surfaces.
+
+## Governance Source Terms Checked, 2026-12-26
+
+What was found about reproducing excerpts. This is not legal advice.
+
+| Source | Finding | Used |
+|---|---|---|
+| PRH registered notices open data | CC BY 4.0; [terms quoted](../../cases/finland/captures/NOTICE.md) | yes, register entries only |
+| Finnish Corporate Governance Code 2025 ([cgfinland.fi](https://cgfinland.fi/en/corporate-governance-code/)) | no licence or reuse statement found on the page or in the PDF | no |
+| Nokia website | the terms pages refused automated retrieval, so the terms are not established | no |
+| [SEC website dissemination](https://www.sec.gov/privacy) | covers information on sec.gov; not read as a licence from the company that wrote a filing | no |
+| [valtioneuvosto.fi](https://valtioneuvosto.fi/en/about-the-site) | commercial use of text needs permission beforehand | no |
+
+A company-authored governance statement or remuneration report is still not
+qualified.
