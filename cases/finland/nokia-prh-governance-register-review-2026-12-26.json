@@ -1,0 +1,374 @@
+{
+  "case": {
+    "case_id": "nokia-prh-governance-register-review-2026-12-26",
+    "status": "bounded-source-adequacy-non-decision-example",
+    "predeclared_at": "2026-10-17",
+    "predeclared_question": "Does the licensed PRH YTJ record alone provide enough company evidence to change an investment research state for Nokia?",
+    "scope": "One PRH registered-notices API response for Nokia Oyj, read for identity and for the newest board, managing-director and auditor register notices. It is a register record, not an account of how the company is governed.",
+    "data_attribution": "Data: Finnish Patent and Registration Office (PRH), Open Data Registered Notices API v3, accessed 2026-12-26, CC BY 4.0. Source: https://avoindata.prh.fi/opendata-registerednotices-api/v3/0112038-9. License: https://creativecommons.org/licenses/by/4.0/.",
+    "decision_impact_status": "Not measured for any person. No investor action, non-action or portfolio state was supplied or observed.",
+    "observations": [
+      {
+        "evidence_id": "nokia-prh-entity-identity-2026-12-26",
+        "source_section": "GET /{businessId} response: businessId, names and companyForms",
+        "statement": "The response maps Finnish Business ID 0112038-9 to the registered name Nokia Oyj, also lists the name Nokia Corporation, and describes the entity as a public limited company.",
+        "source_fields": [
+          {
+            "pointer": "/businessId/value",
+            "value": "0112038-9"
+          },
+          {
+            "pointer": "/names/0/name",
+            "value": "Nokia Oyj"
+          },
+          {
+            "pointer": "/names/14/name",
+            "value": "Nokia Corporation"
+          },
+          {
+            "pointer": "/companyForms/0/descriptions/1/description",
+            "value": "Public limited company"
+          }
+        ]
+      },
+      {
+        "evidence_id": "nokia-prh-main-business-line-2026-12-26",
+        "source_section": "GET /{businessId} response: mainBusinessLine",
+        "statement": "The registered main business line is code 70100, “Activities of head offices,” with registration date 2026-01-01. This describes a registry classification, not the consolidated group’s complete activity or revenue mix.",
+        "source_fields": [
+          {
+            "pointer": "/mainBusinessLine/type",
+            "value": "70100"
+          },
+          {
+            "pointer": "/mainBusinessLine/descriptions/0/description",
+            "value": "Activities of head offices"
+          },
+          {
+            "pointer": "/mainBusinessLine/registrationDate",
+            "value": "2026-01-01"
+          }
+        ]
+      },
+      {
+        "evidence_id": "nokia-prh-board-notice-2026-05-02",
+        "source_section": "GET /{businessId} response: publicNotices; entry heading names from GET /description?code=EC&lang=EN",
+        "statement": "The newest registered notice in this response under entry code HAL (PRH's code list: BOARD OF DIRECTORS) is 2026/178844, registered 2026-05-02. The notice record does not say what changed under that heading.",
+        "source_fields": [
+          {
+            "pointer": "/publicNotices/5/recordNumber",
+            "value": "2026/178844"
+          },
+          {
+            "pointer": "/publicNotices/5/registrationDate",
+            "value": "2026-05-02"
+          },
+          {
+            "pointer": "/publicNotices/5/entryCodes/0",
+            "value": "HAL"
+          }
+        ]
+      },
+      {
+        "evidence_id": "nokia-prh-managing-director-notice-2025-09-30",
+        "source_section": "GET /{businessId} response: publicNotices; entry heading names from GET /description?code=EC&lang=EN",
+        "statement": "The newest registered notice in this response under entry code TOIM (PRH's code list: MANAGING DIRECTORS) is 2025/784417, registered 2025-09-30. The notice record does not say what changed under that heading.",
+        "source_fields": [
+          {
+            "pointer": "/publicNotices/19/recordNumber",
+            "value": "2025/784417"
+          },
+          {
+            "pointer": "/publicNotices/19/registrationDate",
+            "value": "2025-09-30"
+          },
+          {
+            "pointer": "/publicNotices/19/entryCodes/0",
+            "value": "TOIM"
+          }
+        ]
+      },
+      {
+        "evidence_id": "nokia-prh-auditors-notice-2025-01-01",
+        "source_section": "GET /{businessId} response: publicNotices; entry heading names from GET /description?code=EC&lang=EN",
+        "statement": "The newest registered notice in this response under entry code TILTAR (PRH's code list: AUDITORS) is 2024/601308, registered 2025-01-01. The notice record does not say what changed under that heading.",
+        "source_fields": [
+          {
+            "pointer": "/publicNotices/31/recordNumber",
+            "value": "2024/601308"
+          },
+          {
+            "pointer": "/publicNotices/31/registrationDate",
+            "value": "2025-01-01"
+          },
+          {
+            "pointer": "/publicNotices/31/entryCodes/0",
+            "value": "TILTAR"
+          }
+        ]
+      }
+    ],
+    "gaps": [
+      "The registry record does not provide the issuer’s governance, remuneration, financial performance or market disclosures.",
+      "A registered “Activities of head offices” classification does not describe the complete consolidated group profile.",
+      "Additional sources must have suitable reuse terms established for the intended internal or external use before source content is copied.",
+      "No real user investment decision, follow-up, realized outcome or decision impact was observed.",
+      "The register notices give the date and entry headings of a registration. They do not say who joined or left a body or why, and they are not a governance statement, remuneration report or code-deviation disclosure."
+    ],
+    "decision_parameters": {
+      "analysis_date": "2026-12-26",
+      "decision_context": "investment",
+      "current_research_state": "watch",
+      "dimension": "evidence confidence",
+      "assessment": "insufficient_evidence",
+      "rationale": "The register notices date the newest board, managing-director and auditor entries but do not describe them, so they cannot support a governance or company-quality assessment.",
+      "likely_action_implication": "Record no investment research-state change from this source; keep the sample at watch.",
+      "value_of_information_assessment": "collect_more_evidence",
+      "value_of_information_note": "A company-authored governance statement or remuneration report could answer more of the predeclared question. Its reuse terms must permit reproduction before any of it is copied.",
+      "causal_claim": {
+        "claim_type": "decision_relevance"
+      }
+    },
+    "decision_claims": [
+      {
+        "decision_field": "rationale",
+        "evidence_ids": [
+          "nokia-prh-board-notice-2026-05-02",
+          "nokia-prh-managing-director-notice-2025-09-30",
+          "nokia-prh-auditors-notice-2025-01-01"
+        ],
+        "uncertainty": "The missing detail is a limit of this API response. It does not show that the detail is unavailable elsewhere."
+      },
+      {
+        "decision_field": "likely_action_implication",
+        "evidence_ids": [
+          "nokia-prh-entity-identity-2026-12-26",
+          "nokia-prh-main-business-line-2026-12-26",
+          "nokia-prh-board-notice-2026-05-02",
+          "nokia-prh-managing-director-notice-2025-09-30",
+          "nokia-prh-auditors-notice-2025-01-01"
+        ],
+        "uncertainty": "The watch state is an example disposition, not a user portfolio state."
+      },
+      {
+        "decision_field": "value_of_information_note",
+        "evidence_ids": [],
+        "uncertainty": "No company-authored governance source has been qualified, so whether one would answer the question is untested."
+      }
+    ],
+    "review": {
+      "prior_case_id": "nokia-prh-issuer-source-adequacy-review-2026-12-23",
+      "prior_analysis_date": "2026-12-23",
+      "prior_research_state": "watch",
+      "reviewer_kind": "agent",
+      "rechecks": [
+        {
+          "prior_evidence_id": "nokia-prh-entity-identity-2026-12-23",
+          "evidence_id": "nokia-prh-entity-identity-2026-12-26",
+          "result": "unchanged"
+        },
+        {
+          "prior_evidence_id": "nokia-prh-main-business-line-2026-12-23",
+          "evidence_id": "nokia-prh-main-business-line-2026-12-26",
+          "result": "unchanged"
+        }
+      ],
+      "outcome": "exposed_evidence_gap",
+      "finding": "Identity and registered business line read the same as on 2026-12-23. The register adds dated governance entries without their content, so the research state stays at watch."
+    }
+  },
+  "company": {
+    "company_id": "fi-nokia-corporation",
+    "display_name": "Nokia Corporation",
+    "legal_name": "Nokia Oyj",
+    "domicile_country": "FI",
+    "identifier_confidence": "high",
+    "company_identifiers": {
+      "business_id": "0112038-9"
+    },
+    "source_aliases": [
+      {
+        "source_family": "prh_trade_register",
+        "source_value": "Nokia Oyj",
+        "source_id": "prh-notices-nokia-0112038-9-2026-12-26"
+      },
+      {
+        "source_family": "prh_trade_register",
+        "source_value": "Nokia Corporation",
+        "source_id": "prh-notices-nokia-0112038-9-2026-12-26"
+      }
+    ],
+    "normalization_notes": "PRH YTJ Open Data lists Nokia Oyj as the registered name and also lists the name Nokia Corporation for business ID 0112038-9. This registry identity mapping does not establish the activity or performance of the wider consolidated group."
+  },
+  "source_ledger_records": [
+    {
+      "source_id": "prh-notices-nokia-0112038-9-2026-12-26",
+      "source_family": "prh_trade_register",
+      "source_name": "PRH Open Data Registered Notices API v3 company record for Nokia Oyj",
+      "source_locator": "https://avoindata.prh.fi/opendata-registerednotices-api/v3/0112038-9",
+      "publisher": "Finnish Patent and Registration Office (PRH)",
+      "retrieval_method": "registry_api",
+      "retrieval_notes": "Manual, one-time query of the official Registered Notices API v3 on 2026-12-26. The unmodified response is held in captures/.",
+      "reuse_posture": "reproduction-authorized",
+      "reuse_posture_notes": "PRH states the open data is available under CC BY 4.0, asks for the source to be mentioned and forbids its logos and lookalike layout; the terms are quoted in captures/NOTICE.md. The posture covers this API data, not documents it refers to.",
+      "reuse_license_locator": "https://creativecommons.org/licenses/by/4.0/",
+      "collected_at": "2026-12-26",
+      "observed_at": "2026-12-26",
+      "freshness_as_of": "2026-12-26",
+      "expected_update_frequency": "daily",
+      "freshness_status": "current",
+      "language": "Entry codes and multilingual fields from the Finnish Trade Register",
+      "source_confidence": "high",
+      "extraction_readiness": "ready",
+      "same_firm_comparable": "no",
+      "cross_firm_comparable": "partial",
+      "comparability_notes": "A current register snapshot with dated notice headings. It does not establish board composition, governance quality or investment merit.",
+      "bias_flags": [],
+      "raw_hash": "8c7bd2496be605783bbc1f2e55aaa2c786c4127a42240eae0b53c2e98cde91b4",
+      "derived_evidence_ids": [
+        "nokia-prh-entity-identity-2026-12-26",
+        "nokia-prh-main-business-line-2026-12-26",
+        "nokia-prh-board-notice-2026-05-02",
+        "nokia-prh-managing-director-notice-2025-09-30",
+        "nokia-prh-auditors-notice-2025-01-01"
+      ],
+      "raw_capture_path": "captures/prh-registered-notices-0112038-9-2026-12-26.json"
+    }
+  ],
+  "evidence_records": [
+    {
+      "evidence_id": "nokia-prh-entity-identity-2026-12-26",
+      "company_id": "fi-nokia-corporation",
+      "source_id": "prh-notices-nokia-0112038-9-2026-12-26",
+      "source_family": "prh_trade_register",
+      "evidence_class": "issuer_registry_record",
+      "document_type": "PRH registered notices API company record",
+      "observed_at": "2026-12-26",
+      "collected_at": "2026-12-26",
+      "source_locator": "https://avoindata.prh.fi/opendata-registerednotices-api/v3/0112038-9",
+      "language": "English",
+      "raw_hash": "8c7bd2496be605783bbc1f2e55aaa2c786c4127a42240eae0b53c2e98cde91b4",
+      "extraction_method": "registry API field selection",
+      "source_confidence": "high",
+      "extraction_confidence": "high",
+      "interpretation_confidence": "high",
+      "confidence_notes": "Read directly from the response. The record does not describe the whole operating group.",
+      "same_firm_comparable": "no",
+      "cross_firm_comparable": "partial",
+      "period_alignment": "point-in-time",
+      "accounting_scope": "not-applicable",
+      "restatement_status": "not-applicable",
+      "comparability_notes": "Official register data; not a performance measure or a substitute for issuer group disclosures.",
+      "bias_flags": [],
+      "legal_or_enforcement_override": false
+    },
+    {
+      "evidence_id": "nokia-prh-main-business-line-2026-12-26",
+      "company_id": "fi-nokia-corporation",
+      "source_id": "prh-notices-nokia-0112038-9-2026-12-26",
+      "source_family": "prh_trade_register",
+      "evidence_class": "issuer_registry_record",
+      "document_type": "PRH registered notices API company record",
+      "observed_at": "2026-12-26",
+      "collected_at": "2026-12-26",
+      "source_locator": "https://avoindata.prh.fi/opendata-registerednotices-api/v3/0112038-9",
+      "language": "English",
+      "raw_hash": "8c7bd2496be605783bbc1f2e55aaa2c786c4127a42240eae0b53c2e98cde91b4",
+      "extraction_method": "registry API field selection",
+      "source_confidence": "high",
+      "extraction_confidence": "high",
+      "interpretation_confidence": "high",
+      "confidence_notes": "Read directly from the response. The record does not describe the whole operating group.",
+      "same_firm_comparable": "no",
+      "cross_firm_comparable": "partial",
+      "period_alignment": "point-in-time",
+      "accounting_scope": "not-applicable",
+      "restatement_status": "not-applicable",
+      "comparability_notes": "Official register data; not a performance measure or a substitute for issuer group disclosures.",
+      "bias_flags": [],
+      "legal_or_enforcement_override": false
+    },
+    {
+      "evidence_id": "nokia-prh-board-notice-2026-05-02",
+      "company_id": "fi-nokia-corporation",
+      "source_id": "prh-notices-nokia-0112038-9-2026-12-26",
+      "source_family": "prh_trade_register",
+      "evidence_class": "issuer_registry_record",
+      "document_type": "PRH registered notices API company record",
+      "observed_at": "2026-05-02",
+      "collected_at": "2026-12-26",
+      "source_locator": "https://avoindata.prh.fi/opendata-registerednotices-api/v3/0112038-9",
+      "language": "English",
+      "raw_hash": "8c7bd2496be605783bbc1f2e55aaa2c786c4127a42240eae0b53c2e98cde91b4",
+      "extraction_method": "registry API field selection",
+      "source_confidence": "high",
+      "extraction_confidence": "high",
+      "interpretation_confidence": "high",
+      "confidence_notes": "The notice heading and date are read directly from the response; what changed is not stated.",
+      "same_firm_comparable": "no",
+      "cross_firm_comparable": "partial",
+      "period_alignment": "point-in-time",
+      "accounting_scope": "not-applicable",
+      "restatement_status": "not-applicable",
+      "comparability_notes": "Official register data; not a performance measure or a substitute for issuer group disclosures.",
+      "bias_flags": [],
+      "legal_or_enforcement_override": false,
+      "effective_date": "2026-05-02"
+    },
+    {
+      "evidence_id": "nokia-prh-managing-director-notice-2025-09-30",
+      "company_id": "fi-nokia-corporation",
+      "source_id": "prh-notices-nokia-0112038-9-2026-12-26",
+      "source_family": "prh_trade_register",
+      "evidence_class": "issuer_registry_record",
+      "document_type": "PRH registered notices API company record",
+      "observed_at": "2025-09-30",
+      "collected_at": "2026-12-26",
+      "source_locator": "https://avoindata.prh.fi/opendata-registerednotices-api/v3/0112038-9",
+      "language": "English",
+      "raw_hash": "8c7bd2496be605783bbc1f2e55aaa2c786c4127a42240eae0b53c2e98cde91b4",
+      "extraction_method": "registry API field selection",
+      "source_confidence": "high",
+      "extraction_confidence": "high",
+      "interpretation_confidence": "high",
+      "confidence_notes": "The notice heading and date are read directly from the response; what changed is not stated.",
+      "same_firm_comparable": "no",
+      "cross_firm_comparable": "partial",
+      "period_alignment": "point-in-time",
+      "accounting_scope": "not-applicable",
+      "restatement_status": "not-applicable",
+      "comparability_notes": "Official register data; not a performance measure or a substitute for issuer group disclosures.",
+      "bias_flags": [],
+      "legal_or_enforcement_override": false,
+      "effective_date": "2025-09-30"
+    },
+    {
+      "evidence_id": "nokia-prh-auditors-notice-2025-01-01",
+      "company_id": "fi-nokia-corporation",
+      "source_id": "prh-notices-nokia-0112038-9-2026-12-26",
+      "source_family": "prh_trade_register",
+      "evidence_class": "issuer_registry_record",
+      "document_type": "PRH registered notices API company record",
+      "observed_at": "2025-01-01",
+      "collected_at": "2026-12-26",
+      "source_locator": "https://avoindata.prh.fi/opendata-registerednotices-api/v3/0112038-9",
+      "language": "English",
+      "raw_hash": "8c7bd2496be605783bbc1f2e55aaa2c786c4127a42240eae0b53c2e98cde91b4",
+      "extraction_method": "registry API field selection",
+      "source_confidence": "high",
+      "extraction_confidence": "high",
+      "interpretation_confidence": "high",
+      "confidence_notes": "The notice heading and date are read directly from the response; what changed is not stated.",
+      "same_firm_comparable": "no",
+      "cross_firm_comparable": "partial",
+      "period_alignment": "point-in-time",
+      "accounting_scope": "not-applicable",
+      "restatement_status": "not-applicable",
+      "comparability_notes": "Official register data; not a performance measure or a substitute for issuer group disclosures.",
+      "bias_flags": [],
+      "legal_or_enforcement_override": false,
+      "effective_date": "2025-01-01"
+    }
+  ],
+  "feature_records": []
+}

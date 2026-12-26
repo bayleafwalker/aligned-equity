@@ -400,3 +400,68 @@ def test_name_type_not_in_the_capture_is_not_asserted() -> None:
         bundle = _load(path)
         bundle["case"].pop("amendments", None)
         assert "parallel name" not in json.dumps(bundle)
+
+
+GOVERNANCE = CASE_DIR / "nokia-prh-governance-register-review-2026-12-26.json"
+
+
+def test_governance_register_case_quotes_the_held_response() -> None:
+    markdown = _render(_load(GOVERNANCE), date(2026, 12, 26))
+
+    assert "`/publicNotices/" in markdown
+    assert "2026/178844" in markdown
+    assert "unchanged 2, changed 0" in markdown
+
+
+@pytest.mark.parametrize(
+    ("index", "result"), [(0, "changed"), (1, "unchanged")], ids=["claimed-change", "reworded"]
+)
+def test_recheck_result_must_match_the_comparison(index: int, result: str) -> None:
+    bundle = _load(GOVERNANCE)
+    bundle["case"]["review"]["rechecks"][index]["result"] = result
+    if result == "unchanged":
+        bundle["case"]["observations"][index]["statement"] = "A different statement."
+
+    assert any("but compares" in error for error in _errors(bundle))
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "This does not provide governance data and shows large upside.",
+        "The record does not measure pay and offers upside.",
+    ],
+)
+def test_disclaimer_does_not_cover_a_following_predicate(text: str) -> None:
+    assert validate_no_performance_promise("text", text) != []
+
+
+def test_amendments_are_checked_for_performance_statements() -> None:
+    bundle = _load()
+    bundle["case"]["amendments"] = ["Upside added."]
+
+    assert any("case.amendments[0]" in error for error in _errors(bundle))
+
+
+@pytest.mark.parametrize(
+    ("feature_id", "observation", "message"),
+    [
+        ("nokia-prh-no-such-feature", 1, "unknown feature_id"),
+        (None, 0, "observation it cites"),
+    ],
+)
+def test_misplaced_feature_id_is_rejected(
+    feature_id: str | None, observation: int, message: str
+) -> None:
+    bundle = _load()
+    known = bundle["feature_records"][0]["feature_id"]
+    bundle["case"]["observations"][observation]["source_fields"][1]["feature_id"] = feature_id or known
+
+    assert any(message in error for error in _errors(bundle))
+
+
+def test_attribution_must_name_the_publisher() -> None:
+    bundle = _load()
+    bundle["case"]["data_attribution"] = "License: https://creativecommons.org/licenses/by/4.0/."
+
+    assert any("must name the source" in error for error in _errors(bundle))

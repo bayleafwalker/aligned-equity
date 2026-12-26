@@ -53,6 +53,17 @@ An agent did this review. The gaps are the ones the October case already
 listed, so the outcome is `preserved_non_decision`. The review compares the example's research state before and
 after; relevance to a person's decision is still not measured.
 
+## Nokia governance register review, 2026-12-26
+
+The [governance register case](../../cases/finland/nokia-prh-governance-register-review-2026-12-26.json)
+holds a PRH registered-notices response and quotes the newest board,
+managing-director and auditor notices from it. The terms that allow this are
+quoted in the [attribution notice](../../cases/finland/captures/NOTICE.md).
+
+The source dates register entries. It does not say who joined or left or what
+was decided, and it is not a governance statement or remuneration report. The
+research state stays at watch.
+
 ## Reading a claim back to its source
 
 Under "Claims and their sources", each interpretive statement in the decision
@@ -67,8 +78,11 @@ beside the case file and in `cases/`; if it is absent, the view says so.
 
 "Verified" means that the stored file matches its SHA-256 and contains the quoted
 fields. It does not cover the sentence written about them. An `exact_field`
-feature must equal the quoted field that carries its `feature_id`; other features
-are shown as not checked.
+feature must equal the quoted field that carries its `feature_id`, in an
+observation the feature cites; an unknown `feature_id` is rejected. Other
+features are shown as not checked. A recheck marked `unchanged` must have the
+same observation text as the prior case, and the same quoted values where the
+prior case holds them.
 
 Freshness is recalculated for the reading date:
 
