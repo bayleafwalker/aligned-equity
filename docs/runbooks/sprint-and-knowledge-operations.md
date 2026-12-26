@@ -20,7 +20,6 @@ rules, use `runbooks/project-working-practices.md`.
 These stay machine-local and gitignored:
 
 - `.sprintctl/sprintctl.db`
-- `.sprintctl/claims/claim-<item_id>.token`
 - `.kctl/kctl.db`
 - `sprint-*.json`
 - `handoff-*.json`
@@ -79,18 +78,17 @@ The repo ships a small wrapper layer for canonical sprint and knowledge flows. T
 targets source `.envrc`, use repo-local DB paths, and keep repeated command shapes out of
 ad hoc shell history.
 
-- `make sprint-resume [ITEM=<item-id>]` wraps claim resume using `SPRINTCTL_INSTANCE_ID`, `SPRINTCTL_RUNTIME_SESSION_ID`, or `CODEX_THREAD_ID`
-- `make claim-recover ITEM=<item-id>` wraps `sprintctl claim recover --item-id <item-id> --json`
-- `make claim-heartbeat CLAIM_ID=<claim-id> CLAIM_TOKEN=<claim-token> [ACTOR=<actor>] [CLAIM_TTL=300]`
+- `make sprint-resume [ITEM=<item-id>]` wraps `sprintctl reservation list --json`
+- `make reservation-touch RESERVATION_ID=<id>` wraps `sprintctl reservation touch`, passing `SPRINTCTL_RUNTIME_SESSION_ID` or `CODEX_THREAD_ID` as the session id
 - `make item-verify-auth PY_FILES="path1 path2" TESTS="tests/test_a.py tests/test_b.py"`
 - `make snapshot-refresh [SPRINT_ID=<sprint-id>]` renders `docs/sprint-snapshots/sprint-current.txt`
 - `make knowledge-publish CANDIDATE=<id> CATEGORY=<decision|pattern|lesson|risk|reference> BODY="..." [TITLE="..."] [TAGS='[\"workflow\"]'] [COORDINATION=1]`
 
 Use raw `sprintctl` and `kctl` commands when a flow is not covered by a wrapper.
 
-## Dispatch And Claim Lifecycle
+## Dispatch And Reservation Lifecycle
 
-Use `sprintctl agent-protocol --json` as the authoritative claim lifecycle reference.
+Use `sprintctl agent-protocol --json` as the authoritative reservation protocol.
 
 Default dispatch flow:
 
@@ -104,25 +102,27 @@ Default dispatch flow:
    ```bash
    sprintctl item add --sprint-id <id> --track <track> --title "<title>" --json
    ```
-3. Claim and activate:
+3. Reserve and activate:
    ```bash
-   sprintctl claim start --item-id <item-id> --actor <name> --branch "$(git branch --show-current)" --worktree "$PWD" --commit-sha "$(git rev-parse HEAD)" --json
+   sprintctl reservation reserve --item-id <item-id> --actor <name> --json
+   sprintctl item status --id <item-id> --status active --json
    ```
 4. Log decisions and lessons while context is current:
    ```bash
    sprintctl item note --id <item-id> --type decision --summary "..." --detail "..." --tags workflow
    ```
-5. Complete with proof:
+5. Complete and release:
    ```bash
-   sprintctl item done-from-claim --id <item-id> --claim-id <claim-id> --claim-token <claim-token> --actor <name> --json
+   sprintctl item status --id <item-id> --status done --json
+   sprintctl reservation release --id <reservation-id>
    ```
 6. Refresh the shared view when needed:
    ```bash
    make snapshot-refresh
    ```
 
-Ownership proof is always `claim_id` plus `claim_token`. Treat claim tokens as secrets and
-keep them out of git.
+Reservations are advisory: they have no tokens, overlaps are reported rather than
+refused, and they grant no authority.
 
 ## Event Capture
 
@@ -164,11 +164,11 @@ Prefer JSON output when another agent or script needs machine-readable state.
 - `sprintctl sprint show --detail --json`
 - `sprintctl item list --sprint-id <id> --json`
 - `sprintctl item show --id <item-id> --json`
-- `sprintctl claim list --item-id <item-id> --json`
-- `sprintctl claim list-sprint --sprint-id <id> --json`
-- `sprintctl claim resume --instance-id <id> --json`
-- `sprintctl claim start --item-id <item-id> --actor <name> --json`
-- `sprintctl item done-from-claim --id <item-id> --claim-id <claim-id> --claim-token <token> --json`
+- `sprintctl reservation list --item-id <item-id> --json`
+- `sprintctl reservation list --json`
+- `sprintctl reservation list --all --json`
+- `sprintctl reservation reserve --item-id <item-id> --actor <name> --json`
+- `sprintctl item status --id <item-id> --status done --json`
 - `sprintctl usage --context --json`
 - `sprintctl agent-protocol --json`
 - `sprintctl handoff --format json --output <path>`

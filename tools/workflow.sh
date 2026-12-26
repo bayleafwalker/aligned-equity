@@ -11,10 +11,14 @@ fail() {
 load_env() {
   cd "$ROOT"
   # shellcheck disable=SC1091
+  set +u # .envrc reads DIRENV_DIR, which is unset outside direnv
   source "$ROOT/.envrc"
-  [[ -n "${SPRINTCTL_DB:-}" ]] || fail "SPRINTCTL_DB is not set after sourcing .envrc"
+  set -u
   [[ -n "${KCTL_DB:-}" ]] || fail "KCTL_DB is not set after sourcing .envrc"
-  [[ "${SPRINTCTL_DB}" == "$ROOT/.sprintctl/sprintctl.db" ]] || fail "SPRINTCTL_DB must point inside this repo"
+  # Served mode has no repo-local sprintctl database.
+  if [[ "${SPRINTCTL_BACKEND:-}" != "served" ]]; then
+    [[ "${SPRINTCTL_DB:-}" == "$ROOT/.sprintctl/sprintctl.db" ]] || fail "SPRINTCTL_DB must point inside this repo"
+  fi
   [[ "${KCTL_DB}" == "$ROOT/.kctl/kctl.db" ]] || fail "KCTL_DB must point inside this repo"
 }
 
@@ -50,51 +54,26 @@ truthy() {
 
 cmd="${1:-}"
 if [[ -z "$cmd" ]]; then
-  fail "usage: tools/workflow.sh <sprint-resume|claim-recover|claim-heartbeat|item-verify-auth|snapshot-refresh|knowledge-publish>"
+  fail "usage: tools/workflow.sh <sprint-resume|reservation-touch|item-verify-auth|snapshot-refresh|knowledge-publish>"
 fi
 shift || true
 
 case "$cmd" in
   sprint-resume)
     load_env
-    args=(claim resume --json)
+    args=(reservation list --json)
     if [[ -n "${ITEM:-}" ]]; then
       args+=(--item-id "$ITEM")
     fi
-    if [[ -n "${SPRINTCTL_INSTANCE_ID:-}" ]]; then
-      args+=(--instance-id "$SPRINTCTL_INSTANCE_ID")
-    fi
-    session_id="$(runtime_session_id)"
-    if [[ -n "$session_id" ]]; then
-      args+=(--runtime-session-id "$session_id")
-    fi
-    if [[ -z "${SPRINTCTL_INSTANCE_ID:-}" && -z "$session_id" ]]; then
-      fail "set SPRINTCTL_INSTANCE_ID or SPRINTCTL_RUNTIME_SESSION_ID (or CODEX_THREAD_ID) before sprint-resume"
-    fi
     sprintctl "${args[@]}"
     ;;
-  claim-recover)
+  reservation-touch)
     load_env
-    require_var ITEM
-    sprintctl claim recover --item-id "$ITEM" --json
-    ;;
-  claim-heartbeat)
-    load_env
-    require_var CLAIM_ID
-    require_var CLAIM_TOKEN
-    args=(claim heartbeat --id "$CLAIM_ID" --claim-token "$CLAIM_TOKEN" --json)
-    if [[ -n "${ACTOR:-}" ]]; then
-      args+=(--actor "$ACTOR")
-    fi
-    if [[ -n "${CLAIM_TTL:-}" ]]; then
-      args+=(--ttl "$CLAIM_TTL")
-    fi
-    if [[ -n "${SPRINTCTL_INSTANCE_ID:-}" ]]; then
-      args+=(--instance-id "$SPRINTCTL_INSTANCE_ID")
-    fi
+    require_var RESERVATION_ID
+    args=(reservation touch --id "$RESERVATION_ID" --json)
     session_id="$(runtime_session_id)"
     if [[ -n "$session_id" ]]; then
-      args+=(--runtime-session-id "$session_id")
+      args+=(--session-id "$session_id")
     fi
     sprintctl "${args[@]}"
     ;;

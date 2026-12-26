@@ -15,7 +15,7 @@ For sprintctl and kctl command details, use `runbooks/sprint-and-knowledge-opera
 
 When sources disagree, follow them in this order:
 
-1. `sprintctl` live state for execution status, claims, active work, and structured events
+1. `sprintctl` live state for execution status, reservations, active work, and structured events
 2. `docs/sprint-snapshots/sprint-current.txt` for the shared current sprint view when a tracked artifact is needed
 3. runbooks, `AGENTS.md`, mode guides, and skills for durable process rules
 4. architecture, product, plan, and specification docs for intended behavior
@@ -50,18 +50,17 @@ Interpretation rules:
 
 **Start trigger:** the request says continue, resume, dispatch, pick up next work, or execute scoped sprint activity.
 
-**Consult first:** live `sprintctl` item state, claims, recent events, and `sprintctl agent-protocol --json`.
+**Consult first:** live `sprintctl` item state, reservations, recent events, and `sprintctl agent-protocol --json`.
 
 **While in progress:**
 
-- claim sprint items before implementation when ownership could be ambiguous
-- prefer `sprintctl claim start --item-id <id> --actor <name> --json` for atomic claim plus activation
-- persist claim tokens only in `.sprintctl/claims/claim-<item_id>.token` when recovery is needed; never commit them
-- heartbeat long-running claims, then complete with `sprintctl item done-from-claim`
+- reserve sprint items before implementation when parallel overlap is possible
+- use `sprintctl reservation reserve --item-id <id> --actor <name> --json`, then `sprintctl item status --id <id> --status active --json`
+- complete with `sprintctl item status --id <id> --status done --json`, then `sprintctl reservation release --id <reservation-id>`
 - use `sprintctl item note` or `sprintctl event add` for durable decisions, blockers, lessons, and dispatch milestones
 - refresh the sprint snapshot after live state changes when a committed shared view is needed
 
-**Close-out artifacts:** updated item state, claim metadata, events, and a refreshed sprint snapshot.
+**Close-out artifacts:** updated item state, released reservations, events, and a refreshed sprint snapshot.
 
 ### 3. Implementation
 
@@ -144,23 +143,24 @@ Interpretation rules:
 - record live sprint state in `sprintctl` first
 - refresh `docs/sprint-snapshots/sprint-current.txt` from `sprintctl render` afterward
 - keep handoff bundles local unless a task explicitly asks for a committed artifact
-- remove recovered claim-token files after successful item completion or release
+- release or reassign reservations after item completion or handoff
 
 ## Multi-Agent Coordination
 
-Use claims and handoff artifacts to coordinate shared sprint work.
+Use reservations and handoff artifacts to coordinate shared sprint work.
 
-Required claim identity:
+Record with each reservation, when available:
 
-- ownership proof: `claim_id` plus `claim_token`
-- identity metadata: runtime session id, instance id, branch, worktree, commit SHA, and PR reference when available
+- the actor and session id
+- a correlation reference (`--correlation-ref`) for dispatched work
 
-Coordination rules:
+Expected behavior:
 
-- do not infer ownership from sprint docs, plans, session notes, actor name, branch, or worktree alone
-- if an exclusive claim belongs to another live session, stop repo edits and resolve a handoff or choose different work
+- reservations are advisory: they have no tokens and grant no authority
+- do not infer active work from sprint docs, plans, session notes, actor name, branch, or worktree alone
+- if another live session has reserved the item, stop repo edits and resolve a handoff or choose different work
 - add event records when decisions are made or blockers are resolved, not only at sprint close
-- use `sprintctl claim handoff` when ownership moves to another session
+- use `sprintctl reservation reassign` when work moves to another session
 - use `sprintctl handoff --format json --output <path>` when work pauses materially
 
 ## Sprint Close
