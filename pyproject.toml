@@ -37,6 +37,9 @@ dev = [
 where = ["packages"]
 include = ["aligned_equity*"]
 
+[tool.setuptools.package-data]
+aligned_equity = ["schemas/*.schema.json"]
+
 [tool.mypy]
 python_version = "3.11"
 files = ["apps", "packages", "tests"]

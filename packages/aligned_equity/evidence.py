@@ -7,7 +7,7 @@ import jsonschema
 
 from aligned_equity.decision_output import validate_decision_output
 from aligned_equity.source_ledger import validate_decision_readiness
-from aligned_equity.validation import load_json
+from aligned_equity.validation import load_json, validate_json
 
 
 def validate_evidence_record(payload: dict[str, Any], schema_dir: Path) -> list[str]:
@@ -15,7 +15,7 @@ def validate_evidence_record(payload: dict[str, Any], schema_dir: Path) -> list[
 
     schema = load_json(schema_dir / "evidence-record.schema.json")
     try:
-        jsonschema.validate(payload, schema)
+        validate_json(payload, schema)
     except jsonschema.ValidationError as exc:
         return [f"evidence-record.schema.json failed validation: {exc.message}"]
 

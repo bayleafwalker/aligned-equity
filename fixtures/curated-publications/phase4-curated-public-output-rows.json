@@ -1,0 +1,51 @@
+[
+  {
+    "curated_output_id": "curated-output-example-2026-04-25",
+    "company_id": "example-company",
+    "analysis_date": "2026-04-25",
+    "output_scope": "combined_public_summary",
+    "private_publication_refs": {
+      "scorecard_run_ids": ["scorecard-example-2026-04-25"],
+      "same_firm_report_ids": ["same-firm-report-example-2026-04-25"],
+      "research_state_transition_ids": ["transition-example-2026-04-25"]
+    },
+    "headline": "Governance evidence strengthened in the latest review.",
+    "summary": "The public summary carries forward a same-firm governance improvement from private scorecard, report, and research-state rows.",
+    "dimension_summaries": [
+      {
+        "dimension": "governance and accountability",
+        "assessment": "positive",
+        "movement": "improved",
+        "public_summary": "Governance assessment improved in the same-firm review.",
+        "evidence_summary": "Primary governance evidence supports the public summary.",
+        "feature_summary": "Board independence feature history supports the movement.",
+        "time_series_summary": "The same-firm feature history is represented by one time-series view."
+      }
+    ],
+    "research_state_summary": {
+      "current_research_state": "watch",
+      "proposed_research_state": "long_term_candidate",
+      "transition_summary": "The validated private transition is summarized without an action recommendation."
+    },
+    "lineage_summary": {
+      "material_evidence_ids": ["evidence-governance-2025"],
+      "material_feature_ids": ["feature-board-independence-2025"],
+      "time_series_ids": ["series-board-independence"],
+      "source_ids": ["source-annual-report-2025"],
+      "lineage_note": "Identifiers remain reviewable; raw source payloads are not public."
+    },
+    "confidence_summary": "The public row inherits medium confidence caveats from the private scorecard and report rows.",
+    "comparability_summary": "The public row is same-firm comparable only within the represented period and is not a cross-firm ranking.",
+    "freshness_summary": "Source freshness is current for the fixture analysis date.",
+    "redaction_summary": {
+      "excluded_detail_categories": [
+        "raw_source_payload",
+        "source_locator_details",
+        "private_notes",
+        "valuation_or_ranking_claims"
+      ],
+      "rationale": "The curated output keeps reviewable lineage identifiers while excluding raw payloads, source-locator details, private notes, and ranking or valuation claims."
+    },
+    "public_notes": "Curated public fixture derived from the private longitudinal publication example."
+  }
+]

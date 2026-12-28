@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aligned-equity.local/schemas/research-state-transition.schema.json",
+  "title": "Aligned Equity Research-State Transition",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "transition_id",
+    "company_id",
+    "analysis_date",
+    "current_research_state",
+    "proposed_research_state",
+    "scorecard_run_id",
+    "triggering_evidence_ids",
+    "scorecard_dimension_changes",
+    "event_override_flag",
+    "confidence_summary",
+    "comparability_summary",
+    "transition_rationale"
+  ],
+  "properties": {
+    "transition_id": { "type": "string", "minLength": 1 },
+    "company_id": { "type": "string", "minLength": 1 },
+    "analysis_date": { "type": "string", "format": "date" },
+    "current_research_state": {
+      "type": "string",
+      "enum": [
+        "long_term_candidate",
+        "dislocation_candidate",
+        "watch",
+        "thesis_strengthened",
+        "thesis_weakened",
+        "deteriorating",
+        "avoid"
+      ]
+    },
+    "proposed_research_state": {
+      "type": "string",
+      "enum": [
+        "long_term_candidate",
+        "dislocation_candidate",
+        "watch",
+        "thesis_strengthened",
+        "thesis_weakened",
+        "deteriorating",
+        "avoid"
+      ]
+    },
+    "scorecard_run_id": { "type": "string", "minLength": 1 },
+    "triggering_evidence_ids": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "scorecard_dimension_changes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "dimension",
+          "prior_assessment",
+          "current_assessment",
+          "change_direction",
+          "rationale",
+          "evidence_ids",
+          "feature_ids",
+          "time_series_ids"
+        ],
+        "properties": {
+          "dimension": {
+            "type": "string",
+            "enum": [
+              "governance and accountability",
+              "remuneration and incentive alignment",
+              "management-system quality",
+              "candor and reporting quality",
+              "workforce continuity and organizational stability",
+              "adaptability and response quality",
+              "conduct and reliability",
+              "evidence confidence"
+            ]
+          },
+          "prior_assessment": {
+            "type": "string",
+            "enum": [
+              "strong_negative",
+              "negative",
+              "neutral",
+              "positive",
+              "strong_positive",
+              "insufficient_evidence"
+            ]
+          },
+          "current_assessment": {
+            "type": "string",
+            "enum": [
+              "strong_negative",
+              "negative",
+              "neutral",
+              "positive",
+              "strong_positive",
+              "insufficient_evidence"
+            ]
+          },
+          "change_direction": {
+            "type": "string",
+            "enum": ["strengthened", "weakened", "stable", "insufficient_evidence"]
+          },
+          "rationale": { "type": "string", "minLength": 1 },
+          "evidence_ids": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "feature_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "time_series_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "event_override_flag": { "type": "boolean" },
+    "confidence_summary": { "type": "string", "minLength": 1 },
+    "comparability_summary": { "type": "string", "minLength": 1 },
+    "transition_rationale": { "type": "string", "minLength": 1 }
+  },
+  "not": {
+    "properties": {
+      "current_research_state": { "const": "watch" },
+      "proposed_research_state": { "const": "watch" }
+    },
+    "required": ["current_research_state", "proposed_research_state"]
+  }
+}

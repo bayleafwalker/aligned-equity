@@ -1,9 +1,15 @@
 from __future__ import annotations
 
+from importlib import resources
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SCHEMA_DIR = REPO_ROOT / "schemas"
+_REPO_SCHEMA_DIR = REPO_ROOT / "schemas"
+SCHEMA_DIR = (
+    _REPO_SCHEMA_DIR
+    if _REPO_SCHEMA_DIR.is_dir()
+    else Path(str(resources.files("aligned_equity") / "schemas"))
+)
 
 EVIDENCE_CLASSES = (
     "governance_statement",
@@ -176,6 +182,7 @@ CAUSAL_CLAIM_TYPES = (
 FUTURE_HLA_PUBLICATION_KEYS = (
     "aligned_equity_company_evidence",
     "aligned_equity_scorecard",
+    "aligned_equity_lens_output",
     "aligned_equity_research_state",
     "aligned_equity_source_freshness",
     "aligned_equity_feature_record",

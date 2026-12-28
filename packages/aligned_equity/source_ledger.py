@@ -5,7 +5,7 @@ from typing import Any
 
 import jsonschema
 
-from aligned_equity.validation import load_json
+from aligned_equity.validation import load_json, validate_json
 
 
 def validate_source_ledger_record(payload: dict[str, Any], schema_dir: Path) -> list[str]:
@@ -13,7 +13,7 @@ def validate_source_ledger_record(payload: dict[str, Any], schema_dir: Path) -> 
 
     schema = load_json(schema_dir / "source-ledger-record.schema.json")
     try:
-        jsonschema.validate(payload, schema)
+        validate_json(payload, schema)
     except jsonschema.ValidationError as exc:
         return [f"source-ledger-record.schema.json failed validation: {exc.message}"]
 

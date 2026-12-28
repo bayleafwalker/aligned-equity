@@ -6,7 +6,7 @@ from typing import Any
 
 import jsonschema
 
-from aligned_equity.validation import load_json
+from aligned_equity.validation import load_json, validate_json
 
 CAUSAL_LANGUAGE_PATTERN = re.compile(
     r"\b(caus(?:e|ed|es|ing|al)|driv(?:e|es|en|ing)|lead(?:s|ing)? to|"
@@ -55,7 +55,7 @@ def validate_decision_output(payload: dict[str, Any], schema_dir: Path) -> list[
     errors: list[str] = []
     schema = load_json(schema_dir / "decision-output.schema.json")
     try:
-        jsonschema.validate(payload, schema)
+        validate_json(payload, schema)
     except jsonschema.ValidationError as exc:
         return [f"decision-output.schema.json failed validation: {exc.message}"]
 

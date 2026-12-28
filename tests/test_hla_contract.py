@@ -28,8 +28,31 @@ def test_hla_integration_module_is_import_safe() -> None:
         "register_pipeline_registries",
         "register_functions",
         "register_capability_packs",
+        "iter_publication_metadata",
+        "register_publication_metadata",
     ):
         assert callable(getattr(module, hook_name))
+
+
+def test_hla_integration_iterates_publication_metadata() -> None:
+    module = importlib.import_module("aligned_equity.integrations.homelab_analytics")
+
+    assert dict(module.iter_publication_metadata()) == HLA_PUBLICATION_METADATA
+
+
+def test_hla_integration_registers_publication_metadata_when_supported() -> None:
+    module = importlib.import_module("aligned_equity.integrations.homelab_analytics")
+    registry = _PublicationMetadataRegistry()
+
+    module.register_extensions(registry)
+
+    assert registry.publications == HLA_PUBLICATION_METADATA
+
+
+def test_hla_integration_skips_publication_metadata_when_registry_does_not_support_it() -> None:
+    module = importlib.import_module("aligned_equity.integrations.homelab_analytics")
+
+    module.register_extensions(object())
 
 
 def test_future_hla_publication_keys_are_reserved_in_docs() -> None:
@@ -98,9 +121,52 @@ def test_time_series_publication_metadata_covers_view_contract_fields() -> None:
     }
 
 
+def test_scorecard_publication_metadata_covers_schema_required_fields() -> None:
+    schema = json.loads(
+        (REPO_ROOT / "schemas/scorecard-run.schema.json").read_text(encoding="utf-8")
+    )
+    metadata = HLA_PUBLICATION_METADATA["aligned_equity_scorecard"]
+
+    assert metadata["grain"] == "one row per scorecard run"
+    assert metadata["purpose"]
+    assert set(schema["required"]) == set(metadata["fields"])
+
+
+def test_lens_output_publication_metadata_covers_schema_required_fields() -> None:
+    schema = json.loads(
+        (REPO_ROOT / "schemas/lens-output.schema.json").read_text(encoding="utf-8")
+    )
+    metadata = HLA_PUBLICATION_METADATA["aligned_equity_lens_output"]
+
+    assert metadata["grain"] == "one row per lens output"
+    assert metadata["purpose"]
+    assert set(schema["required"]) == set(metadata["fields"])
+
+
+def test_research_state_publication_metadata_covers_transition_required_fields() -> None:
+    schema = json.loads(
+        (REPO_ROOT / "schemas/research-state-transition.schema.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    metadata = HLA_PUBLICATION_METADATA["aligned_equity_research_state"]
+
+    assert metadata["grain"] == "one row per company research-state transition"
+    assert metadata["purpose"]
+    assert set(schema["required"]) == set(metadata["fields"])
+
+
 def test_decision_memo_publication_metadata_has_semantic_descriptions() -> None:
     for metadata in HLA_PUBLICATION_METADATA.values():
         for field_name, field_metadata in metadata["fields"].items():
             assert field_name
             assert field_metadata["semantic_type"]
             assert field_metadata["description"]
+
+
+class _PublicationMetadataRegistry:
+    def __init__(self) -> None:
+        self.publications: dict[str, object] = {}
+
+    def register_publication_metadata(self, key: str, metadata: object) -> None:
+        self.publications[key] = metadata
