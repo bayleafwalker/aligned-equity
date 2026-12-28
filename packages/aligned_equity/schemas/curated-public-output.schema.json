@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aligned-equity.local/schemas/curated-public-output.schema.json",
+  "title": "Aligned Equity Curated Public Output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "curated_output_id",
+    "company_id",
+    "analysis_date",
+    "output_scope",
+    "private_publication_refs",
+    "headline",
+    "summary",
+    "dimension_summaries",
+    "lineage_summary",
+    "confidence_summary",
+    "comparability_summary",
+    "freshness_summary",
+    "redaction_summary",
+    "public_notes"
+  ],
+  "properties": {
+    "curated_output_id": { "type": "string", "minLength": 1 },
+    "company_id": { "type": "string", "minLength": 1 },
+    "analysis_date": { "type": "string", "format": "date" },
+    "output_scope": {
+      "type": "string",
+      "enum": [
+        "scorecard_summary",
+        "same_firm_report_summary",
+        "research_state_summary",
+        "combined_public_summary"
+      ]
+    },
+    "private_publication_refs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scorecard_run_ids",
+        "same_firm_report_ids",
+        "research_state_transition_ids"
+      ],
+      "properties": {
+        "scorecard_run_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "same_firm_report_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "research_state_transition_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "headline": { "type": "string", "minLength": 1 },
+    "summary": { "type": "string", "minLength": 1 },
+    "dimension_summaries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "dimension",
+          "assessment",
+          "public_summary",
+          "evidence_summary",
+          "feature_summary",
+          "time_series_summary"
+        ],
+        "properties": {
+          "dimension": {
+            "type": "string",
+            "enum": [
+              "governance and accountability",
+              "remuneration and incentive alignment",
+              "management-system quality",
+              "candor and reporting quality",
+              "workforce continuity and organizational stability",
+              "adaptability and response quality",
+              "conduct and reliability",
+              "evidence confidence"
+            ]
+          },
+          "assessment": {
+            "type": "string",
+            "enum": [
+              "strong_negative",
+              "negative",
+              "neutral",
+              "positive",
+              "strong_positive",
+              "insufficient_evidence"
+            ]
+          },
+          "movement": {
+            "type": "string",
+            "enum": ["improved", "weakened", "stable", "insufficient_evidence"]
+          },
+          "public_summary": { "type": "string", "minLength": 1 },
+          "evidence_summary": { "type": "string", "minLength": 1 },
+          "feature_summary": { "type": "string", "minLength": 1 },
+          "time_series_summary": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "research_state_summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "current_research_state",
+        "proposed_research_state",
+        "transition_summary"
+      ],
+      "properties": {
+        "current_research_state": {
+          "type": "string",
+          "enum": [
+            "long_term_candidate",
+            "dislocation_candidate",
+            "watch",
+            "thesis_strengthened",
+            "thesis_weakened",
+            "deteriorating",
+            "avoid"
+          ]
+        },
+        "proposed_research_state": {
+          "type": "string",
+          "enum": [
+            "long_term_candidate",
+            "dislocation_candidate",
+            "watch",
+            "thesis_strengthened",
+            "thesis_weakened",
+            "deteriorating",
+            "avoid"
+          ]
+        },
+        "transition_summary": { "type": "string", "minLength": 1 }
+      }
+    },
+    "lineage_summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "material_evidence_ids",
+        "material_feature_ids",
+        "time_series_ids",
+        "source_ids",
+        "lineage_note"
+      ],
+      "properties": {
+        "material_evidence_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "material_feature_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "time_series_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "source_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "lineage_note": { "type": "string", "minLength": 1 }
+      }
+    },
+    "confidence_summary": { "type": "string", "minLength": 1 },
+    "comparability_summary": { "type": "string", "minLength": 1 },
+    "freshness_summary": { "type": "string", "minLength": 1 },
+    "redaction_summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["excluded_detail_categories", "rationale"],
+      "properties": {
+        "excluded_detail_categories": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "raw_source_payload",
+              "source_locator_details",
+              "nonmaterial_evidence",
+              "private_notes",
+              "unsupported_action_recommendation",
+              "valuation_or_ranking_claims"
+            ]
+          }
+        },
+        "rationale": { "type": "string", "minLength": 1 }
+      }
+    },
+    "public_notes": { "type": "string", "minLength": 1 }
+  }
+}

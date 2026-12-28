@@ -27,6 +27,7 @@ This lets homelab-analytics validate the repository as an external source withou
 
 - `aligned_equity_company_evidence`
 - `aligned_equity_scorecard`
+- `aligned_equity_lens_output`
 - `aligned_equity_research_state`
 - `aligned_equity_source_freshness`
 - `aligned_equity_feature_record`

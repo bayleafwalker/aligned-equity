@@ -274,6 +274,190 @@ HLA_PUBLICATION_METADATA: Final[dict[str, PublicationMetadata]] = {
             },
         },
     },
+    "aligned_equity_scorecard": {
+        "grain": "one row per scorecard run",
+        "purpose": (
+            "Publish scorecard runs with dimension assessments, material lineage, "
+            "confidence, comparability, and source-freshness caveats."
+        ),
+        "fields": {
+            "scorecard_run_id": {
+                "semantic_type": "scorecard_run_identifier",
+                "description": "Stable Aligned Equity identifier for the scorecard run.",
+            },
+            "company_id": {
+                "semantic_type": "entity_identifier",
+                "description": "Stable company identity key assessed by the scorecard.",
+            },
+            "analysis_date": {
+                "semantic_type": "analysis_date",
+                "description": "Date the scorecard run was produced.",
+            },
+            "dimension_assessments": {
+                "semantic_type": "dimension_assessment_set",
+                "description": "Directional scorecard dimension assessments with rationale and lineage.",
+            },
+            "material_evidence_ids": {
+                "semantic_type": "evidence_reference_set",
+                "description": "Evidence records that materially support the scorecard run.",
+            },
+            "material_feature_ids": {
+                "semantic_type": "feature_reference_set",
+                "description": "Feature records that materially support the scorecard run.",
+            },
+            "time_series_ids": {
+                "semantic_type": "time_series_reference_set",
+                "description": "Same-firm time-series views that materially support the scorecard run.",
+            },
+            "source_ids": {
+                "semantic_type": "source_reference_set",
+                "description": "Source-ledger records represented by material evidence or features.",
+            },
+            "confidence_summary": {
+                "semantic_type": "confidence_summary",
+                "description": "Source, extraction, interpretation, freshness, and coverage limits.",
+            },
+            "comparability_summary": {
+                "semantic_type": "comparability_summary",
+                "description": "Same-firm and cross-firm caveats that constrain interpretation.",
+            },
+            "source_freshness_summary": {
+                "semantic_type": "source_freshness_summary",
+                "description": "Source-ledger freshness and extraction-readiness caveats.",
+            },
+            "scorecard_notes": {
+                "semantic_type": "scorecard_scope_note",
+                "description": "Human-readable scope, caveats, and scorecard run context.",
+            },
+        },
+    },
+    "aligned_equity_lens_output": {
+        "grain": "one row per lens output",
+        "purpose": (
+            "Publish lens-specific outputs that apply a decision context to an "
+            "existing scorecard run without creating new scorecard facts or "
+            "research-state transitions."
+        ),
+        "fields": {
+            "lens_output_id": {
+                "semantic_type": "lens_output_identifier",
+                "description": "Stable Aligned Equity identifier for the lens output.",
+            },
+            "scorecard_run_id": {
+                "semantic_type": "scorecard_run_identifier",
+                "description": "Scorecard run consumed by the lens output.",
+            },
+            "company_id": {
+                "semantic_type": "entity_identifier",
+                "description": "Stable company identity key inherited from the scorecard run.",
+            },
+            "analysis_date": {
+                "semantic_type": "analysis_date",
+                "description": "Date the lens output was produced.",
+            },
+            "lens_key": {
+                "semantic_type": "lens_key",
+                "description": "Investment, workplace, or product lens applied to the scorecard.",
+            },
+            "decision_context": {
+                "semantic_type": "decision_context",
+                "description": "Decision context that must match the lens key.",
+            },
+            "dimension_emphasis": {
+                "semantic_type": "dimension_emphasis_set",
+                "description": "Scorecard dimensions emphasized by the lens context.",
+            },
+            "material_scorecard_dimensions": {
+                "semantic_type": "scorecard_dimension_reference_set",
+                "description": "Scorecard dimensions that materially affect the lens output.",
+            },
+            "material_evidence_ids": {
+                "semantic_type": "evidence_reference_set",
+                "description": "Evidence records carried forward from the referenced scorecard run.",
+            },
+            "material_feature_ids": {
+                "semantic_type": "feature_reference_set",
+                "description": "Feature records carried forward from the referenced scorecard run.",
+            },
+            "time_series_ids": {
+                "semantic_type": "time_series_reference_set",
+                "description": "Same-firm time-series views carried forward from the referenced scorecard run.",
+            },
+            "confidence_summary": {
+                "semantic_type": "confidence_summary",
+                "description": "Scorecard confidence caveats and lens-specific confidence caveats.",
+            },
+            "comparability_summary": {
+                "semantic_type": "comparability_summary",
+                "description": "Scorecard comparability caveats and lens-specific comparability caveats.",
+            },
+            "lens_rationale": {
+                "semantic_type": "lens_rationale",
+                "description": "Human-readable rationale for the contextual lens emphasis.",
+            },
+            "allowed_output_uses": {
+                "semantic_type": "allowed_output_use_set",
+                "description": "Decision memo, watchlist, or same-firm report uses allowed for the lens output.",
+            },
+        },
+    },
+    "aligned_equity_research_state": {
+        "grain": "one row per company research-state transition",
+        "purpose": (
+            "Publish validated research-state transitions with scorecard lineage, "
+            "triggering evidence, event-override flags, and caveats."
+        ),
+        "fields": {
+            "transition_id": {
+                "semantic_type": "research_state_transition_identifier",
+                "description": "Stable Aligned Equity identifier for the transition record.",
+            },
+            "company_id": {
+                "semantic_type": "entity_identifier",
+                "description": "Stable company identity key represented by the transition.",
+            },
+            "analysis_date": {
+                "semantic_type": "analysis_date",
+                "description": "Date the transition record was produced.",
+            },
+            "current_research_state": {
+                "semantic_type": "research_state",
+                "description": "Research state before the transition.",
+            },
+            "proposed_research_state": {
+                "semantic_type": "research_state",
+                "description": "Research state proposed by the transition.",
+            },
+            "scorecard_run_id": {
+                "semantic_type": "scorecard_run_identifier",
+                "description": "Scorecard run that supports the transition.",
+            },
+            "triggering_evidence_ids": {
+                "semantic_type": "evidence_reference_set",
+                "description": "Evidence records that materially triggered the transition.",
+            },
+            "scorecard_dimension_changes": {
+                "semantic_type": "dimension_change_set",
+                "description": "Dimension-level assessment changes supporting the transition.",
+            },
+            "event_override_flag": {
+                "semantic_type": "event_override_flag",
+                "description": "Whether a sparse legal or enforcement event override is involved.",
+            },
+            "confidence_summary": {
+                "semantic_type": "confidence_summary",
+                "description": "Source, extraction, interpretation, freshness, and coverage limits.",
+            },
+            "comparability_summary": {
+                "semantic_type": "comparability_summary",
+                "description": "Caveats that constrain state-change interpretation.",
+            },
+            "transition_rationale": {
+                "semantic_type": "research_state_transition_rationale",
+                "description": "Human-readable rationale for the proposed transition.",
+            },
+        },
+    },
     "aligned_equity_decision_memo": {
         "grain": "one row per company, analysis date, and decision context",
         "purpose": "Publish decision-support outputs without exposing raw source payloads.",

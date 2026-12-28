@@ -52,6 +52,8 @@ REQUIRED_DOCS = (
     "docs/research-notes.md",
     "docs/product/vision.md",
     "docs/product/six-month-success-criteria.md",
+    "docs/fixtures/private-publication-review-fixture.md",
+    "docs/fixtures/curated-publication-review-fixture.md",
     "docs/architecture/evidence-model.md",
     "docs/architecture/lens-model.md",
     "docs/architecture/homelab-analytics-platform-contract.md",
@@ -62,11 +64,14 @@ REQUIRED_DOCS = (
     "docs/specifications/evidence-record-spec.md",
     "docs/specifications/feature-record-spec.md",
     "docs/specifications/time-series-view-contract.md",
+    "docs/specifications/same-firm-report-contract.md",
+    "docs/specifications/curated-public-output-contract.md",
     "docs/specifications/reporting-style-change-detection.md",
     "docs/specifications/remuneration-logic-extraction.md",
     "docs/specifications/scorecard-run-spec.md",
     "docs/specifications/lens-output-contract.md",
     "docs/specifications/lens-scorecard-spec.md",
+    "docs/specifications/research-state-transition-contract.md",
     "docs/specifications/decision-output-contract.md",
     "docs/specifications/hla-publication-contract-spike.md",
     "docs/agents/planning.md",
@@ -90,12 +95,21 @@ def validate_repository(repo_root: Path) -> list[str]:
     errors.extend(_validate_envrc(repo_root))
     errors.extend(_validate_registry_manifest(repo_root))
     errors.extend(_validate_schemas(repo_root))
+    errors.extend(_validate_packaged_schemas(repo_root))
     errors.extend(_validate_hla_hooks())
     return errors
 
 
 def load_json(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def validate_json(payload: dict[str, Any], schema: dict[str, Any]) -> None:
+    jsonschema.validate(
+        payload,
+        schema,
+        format_checker=jsonschema.FormatChecker(),
+    )
 
 
 def _validate_required_paths(repo_root: Path) -> list[str]:
@@ -311,6 +325,34 @@ def _validate_schemas(repo_root: Path) -> list[str]:
         ),
         ("research-state.schema.json", {"research_state": RESEARCH_STATES[0]}),
         (
+            "research-state-transition.schema.json",
+            {
+                "transition_id": "transition-1",
+                "company_id": "example-company",
+                "analysis_date": "2026-04-25",
+                "current_research_state": "watch",
+                "proposed_research_state": "long_term_candidate",
+                "scorecard_run_id": "scorecard-1",
+                "triggering_evidence_ids": ["evidence-1"],
+                "scorecard_dimension_changes": [
+                    {
+                        "dimension": SCORECARD_DIMENSIONS[0],
+                        "prior_assessment": SCORECARD_ASSESSMENTS[2],
+                        "current_assessment": SCORECARD_ASSESSMENTS[3],
+                        "change_direction": "strengthened",
+                        "rationale": "New evidence strengthened the dimension.",
+                        "evidence_ids": ["evidence-1"],
+                        "feature_ids": ["feature-1"],
+                        "time_series_ids": ["series-1"],
+                    }
+                ],
+                "event_override_flag": False,
+                "confidence_summary": "Source confidence is medium.",
+                "comparability_summary": "Same-firm comparison is partial.",
+                "transition_rationale": "The scorecard change supports a candidate transition.",
+            },
+        ),
+        (
             "scorecard-run.schema.json",
             {
                 "scorecard_run_id": "scorecard-1",
@@ -336,6 +378,103 @@ def _validate_schemas(repo_root: Path) -> list[str]:
                 "comparability_summary": "Same-firm comparison is partial.",
                 "source_freshness_summary": "Source freshness is current.",
                 "scorecard_notes": "Smoke-test scorecard payload.",
+            },
+        ),
+        (
+            "same-firm-report.schema.json",
+            {
+                "same_firm_report_id": "same-firm-report-1",
+                "company_id": "example-company",
+                "analysis_date": "2026-04-25",
+                "report_period_start": "2025-01-01",
+                "report_period_end": "2025-12-31",
+                "scorecard_run_ids": ["scorecard-1"],
+                "time_series_ids": ["series-1"],
+                "material_evidence_ids": ["evidence-1"],
+                "material_feature_ids": ["feature-1"],
+                "source_ids": ["source-1"],
+                "dimension_movement_summary": [
+                    {
+                        "dimension": SCORECARD_DIMENSIONS[0],
+                        "prior_assessment": SCORECARD_ASSESSMENTS[2],
+                        "current_assessment": SCORECARD_ASSESSMENTS[3],
+                        "movement": "improved",
+                        "scorecard_run_ids": ["scorecard-1"],
+                        "evidence_ids": ["evidence-1"],
+                        "feature_ids": ["feature-1"],
+                        "time_series_ids": ["series-1"],
+                        "rationale": "Dimension movement is supported by material evidence.",
+                    }
+                ],
+                "feature_history_summaries": [
+                    {
+                        "feature_key": "board_independence_ratio",
+                        "time_series_id": "series-1",
+                        "period_start": "2025-01-01",
+                        "period_end": "2025-12-31",
+                        "observation_count": 1,
+                        "direction": "stable",
+                        "evidence_ids": ["evidence-1"],
+                        "feature_ids": ["feature-1"],
+                        "confidence_notes": "Feature history confidence is medium.",
+                        "comparability_notes": "Same-firm comparison is partial.",
+                    }
+                ],
+                "confidence_summary": "Source confidence is medium.",
+                "comparability_summary": "Same-firm comparison is partial.",
+                "source_freshness_summary": "Source freshness is current.",
+                "material_caveats": ["Single-period fixture limits interpretation."],
+                "report_notes": "Smoke-test same-firm report payload.",
+            },
+        ),
+        (
+            "curated-public-output.schema.json",
+            {
+                "curated_output_id": "curated-output-1",
+                "company_id": "example-company",
+                "analysis_date": "2026-04-25",
+                "output_scope": "combined_public_summary",
+                "private_publication_refs": {
+                    "scorecard_run_ids": ["scorecard-1"],
+                    "same_firm_report_ids": ["same-firm-report-1"],
+                    "research_state_transition_ids": ["transition-1"],
+                },
+                "headline": "Governance evidence strengthened in the latest review.",
+                "summary": "Public summary derived from private publication rows.",
+                "dimension_summaries": [
+                    {
+                        "dimension": SCORECARD_DIMENSIONS[0],
+                        "assessment": SCORECARD_ASSESSMENTS[3],
+                        "movement": "improved",
+                        "public_summary": "Governance assessment improved in the same-firm review.",
+                        "evidence_summary": "Primary governance evidence supports the summary.",
+                        "feature_summary": "Board independence feature history supports the movement.",
+                        "time_series_summary": "Same-firm feature history is represented by one time-series view.",
+                    }
+                ],
+                "research_state_summary": {
+                    "current_research_state": "watch",
+                    "proposed_research_state": "long_term_candidate",
+                    "transition_summary": "The validated private transition is summarized without an action recommendation.",
+                },
+                "lineage_summary": {
+                    "material_evidence_ids": ["evidence-1"],
+                    "material_feature_ids": ["feature-1"],
+                    "time_series_ids": ["series-1"],
+                    "source_ids": ["source-1"],
+                    "lineage_note": "Identifiers remain reviewable; raw source payloads are not public.",
+                },
+                "confidence_summary": "Source confidence is medium.",
+                "comparability_summary": "Same-firm comparison is partial.",
+                "freshness_summary": "Source freshness is current.",
+                "redaction_summary": {
+                    "excluded_detail_categories": [
+                        "raw_source_payload",
+                        "valuation_or_ranking_claims",
+                    ],
+                    "rationale": "The public row keeps lineage identifiers but excludes raw payloads and rankings.",
+                },
+                "public_notes": "Smoke-test curated output payload.",
             },
         ),
         (
@@ -367,11 +506,31 @@ def _validate_schemas(repo_root: Path) -> list[str]:
     for schema_name, payload in examples:
         schema_path = repo_root / "schemas" / schema_name
         try:
-            jsonschema.validate(payload, load_json(schema_path))
+            validate_json(payload, load_json(schema_path))
         except Exception as exc:
             errors.append(f"{schema_name} failed validation smoke test: {exc}")
     if SCHEMA_DIR.name != "schemas":
         errors.append("schema directory constant is misconfigured")
+    return errors
+
+
+def _validate_packaged_schemas(repo_root: Path) -> list[str]:
+    repo_schema_dir = repo_root / "schemas"
+    packaged_schema_dir = repo_root / "packages" / "aligned_equity" / "schemas"
+    errors: list[str] = []
+
+    repo_schemas = sorted(path.name for path in repo_schema_dir.glob("*.schema.json"))
+    packaged_schemas = sorted(
+        path.name for path in packaged_schema_dir.glob("*.schema.json")
+    )
+    if repo_schemas != packaged_schemas:
+        return ["packaged schemas must mirror repo-root schemas"]
+
+    for schema_name in repo_schemas:
+        if _sha256(repo_schema_dir / schema_name) != _sha256(
+            packaged_schema_dir / schema_name
+        ):
+            errors.append(f"packaged schema differs from repo schema: {schema_name}")
     return errors
 
 

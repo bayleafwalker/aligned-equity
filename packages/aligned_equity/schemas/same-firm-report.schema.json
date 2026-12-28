@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aligned-equity.local/schemas/same-firm-report.schema.json",
+  "title": "Aligned Equity Same-Firm Over-Time Report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "same_firm_report_id",
+    "company_id",
+    "analysis_date",
+    "report_period_start",
+    "report_period_end",
+    "scorecard_run_ids",
+    "time_series_ids",
+    "material_evidence_ids",
+    "material_feature_ids",
+    "source_ids",
+    "dimension_movement_summary",
+    "feature_history_summaries",
+    "confidence_summary",
+    "comparability_summary",
+    "source_freshness_summary",
+    "material_caveats",
+    "report_notes"
+  ],
+  "properties": {
+    "same_firm_report_id": { "type": "string", "minLength": 1 },
+    "company_id": { "type": "string", "minLength": 1 },
+    "analysis_date": { "type": "string", "format": "date" },
+    "report_period_start": { "type": "string", "format": "date" },
+    "report_period_end": { "type": "string", "format": "date" },
+    "scorecard_run_ids": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "time_series_ids": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "material_evidence_ids": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "material_feature_ids": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "source_ids": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "dimension_movement_summary": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "dimension",
+          "prior_assessment",
+          "current_assessment",
+          "movement",
+          "scorecard_run_ids",
+          "evidence_ids",
+          "feature_ids",
+          "time_series_ids",
+          "rationale"
+        ],
+        "properties": {
+          "dimension": {
+            "type": "string",
+            "enum": [
+              "governance and accountability",
+              "remuneration and incentive alignment",
+              "management-system quality",
+              "candor and reporting quality",
+              "workforce continuity and organizational stability",
+              "adaptability and response quality",
+              "conduct and reliability",
+              "evidence confidence"
+            ]
+          },
+          "prior_assessment": {
+            "type": "string",
+            "enum": [
+              "strong_negative",
+              "negative",
+              "neutral",
+              "positive",
+              "strong_positive",
+              "insufficient_evidence"
+            ]
+          },
+          "current_assessment": {
+            "type": "string",
+            "enum": [
+              "strong_negative",
+              "negative",
+              "neutral",
+              "positive",
+              "strong_positive",
+              "insufficient_evidence"
+            ]
+          },
+          "movement": {
+            "type": "string",
+            "enum": ["improved", "weakened", "stable", "insufficient_evidence"]
+          },
+          "scorecard_run_ids": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "evidence_ids": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "feature_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "time_series_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "rationale": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "feature_history_summaries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "feature_key",
+          "time_series_id",
+          "period_start",
+          "period_end",
+          "observation_count",
+          "direction",
+          "evidence_ids",
+          "feature_ids",
+          "confidence_notes",
+          "comparability_notes"
+        ],
+        "properties": {
+          "feature_key": { "type": "string", "minLength": 1 },
+          "time_series_id": { "type": "string", "minLength": 1 },
+          "period_start": { "type": "string", "format": "date" },
+          "period_end": { "type": "string", "format": "date" },
+          "observation_count": { "type": "integer", "minimum": 1 },
+          "direction": {
+            "type": "string",
+            "enum": ["improved", "weakened", "stable", "mixed", "insufficient_evidence"]
+          },
+          "evidence_ids": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "feature_ids": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "confidence_notes": { "type": "string", "minLength": 1 },
+          "comparability_notes": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "confidence_summary": { "type": "string", "minLength": 1 },
+    "comparability_summary": { "type": "string", "minLength": 1 },
+    "source_freshness_summary": { "type": "string", "minLength": 1 },
+    "material_caveats": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "report_notes": { "type": "string", "minLength": 1 }
+  }
+}

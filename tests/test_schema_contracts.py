@@ -24,6 +24,7 @@ from aligned_equity.contracts import (
     VALUE_OF_INFORMATION_ASSESSMENTS,
 )
 from aligned_equity.features import validate_feature_record
+from aligned_equity.research_states import validate_research_state_transition
 from aligned_equity.scorecards import validate_scorecard_run
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -252,6 +253,42 @@ def test_research_state_schema_rejects_unknown_value() -> None:
         jsonschema.validate({"research_state": "buy_now"}, schema)
 
 
+def test_research_state_transition_schema_accepts_required_contract() -> None:
+    schema = _schema("research-state-transition.schema.json")
+    jsonschema.validate(_research_state_transition_payload(), schema)
+
+
+def test_research_state_transition_schema_rejects_lens_fields() -> None:
+    schema = _schema("research-state-transition.schema.json")
+    payload = _research_state_transition_payload()
+    payload["lens_key"] = "investment"
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate(payload, schema)
+
+
+def test_research_state_transition_validation_accepts_allowed_transition() -> None:
+    assert validate_research_state_transition(
+        _research_state_transition_payload(), SCHEMA_DIR
+    ) == []
+
+
+def test_research_state_transition_validation_rejects_unknown_transition() -> None:
+    payload = _research_state_transition_payload()
+    payload["current_research_state"] = "avoid"
+    payload["proposed_research_state"] = "long_term_candidate"
+    assert validate_research_state_transition(payload, SCHEMA_DIR) == [
+        "research-state transition from 'avoid' to 'long_term_candidate' is not allowed"
+    ]
+
+
+def test_research_state_transition_validation_rejects_invalid_analysis_date() -> None:
+    payload = _research_state_transition_payload()
+    payload["analysis_date"] = "2026-99-99"
+    assert validate_research_state_transition(payload, SCHEMA_DIR) == [
+        "research-state-transition.schema.json failed validation: '2026-99-99' is not a 'date'"
+    ]
+
+
 def test_decision_output_schema_accepts_required_contract() -> None:
     schema = _schema("decision-output.schema.json")
     jsonschema.validate(_decision_output_payload(), schema)
@@ -366,6 +403,48 @@ def test_scorecard_run_validation_rejects_non_material_time_series_link() -> Non
     assert validate_scorecard_run(payload, SCHEMA_DIR) == [
         "dimension_assessments[0] time_series_ids must be material to the scorecard run"
     ]
+
+
+def test_same_firm_report_schema_accepts_required_contract() -> None:
+    schema = _schema("same-firm-report.schema.json")
+    jsonschema.validate(_same_firm_report_payload(), schema)
+
+
+def test_same_firm_report_schema_rejects_research_state_fields() -> None:
+    schema = _schema("same-firm-report.schema.json")
+    payload = _same_firm_report_payload()
+    payload["proposed_research_state"] = "thesis_strengthened"
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate(payload, schema)
+
+
+def test_same_firm_report_schema_rejects_empty_time_series_links() -> None:
+    schema = _schema("same-firm-report.schema.json")
+    payload = _same_firm_report_payload()
+    payload["time_series_ids"] = []
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate(payload, schema)
+
+
+def test_curated_public_output_schema_accepts_required_contract() -> None:
+    schema = _schema("curated-public-output.schema.json")
+    jsonschema.validate(_curated_public_output_payload(), schema)
+
+
+def test_curated_public_output_schema_rejects_raw_source_payload_fields() -> None:
+    schema = _schema("curated-public-output.schema.json")
+    payload = _curated_public_output_payload()
+    payload["raw_source_payload"] = "private source text"
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate(payload, schema)
+
+
+def test_curated_public_output_schema_requires_private_scorecard_reference() -> None:
+    schema = _schema("curated-public-output.schema.json")
+    payload = _curated_public_output_payload()
+    payload["private_publication_refs"]["scorecard_run_ids"] = []
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate(payload, schema)
 
 
 def _schema(name: str) -> dict[str, object]:
@@ -533,6 +612,131 @@ def _scorecard_run_payload() -> dict[str, Any]:
         "comparability_summary": "Same-firm comparison is partial.",
         "source_freshness_summary": "Source freshness is current.",
         "scorecard_notes": "Fixture scorecard run.",
+    }
+
+
+def _research_state_transition_payload() -> dict[str, Any]:
+    return {
+        "transition_id": "transition-1",
+        "company_id": "example-company",
+        "analysis_date": "2026-04-25",
+        "current_research_state": "watch",
+        "proposed_research_state": "long_term_candidate",
+        "scorecard_run_id": "scorecard-1",
+        "triggering_evidence_ids": ["evidence-1"],
+        "scorecard_dimension_changes": [
+            {
+                "dimension": "governance and accountability",
+                "prior_assessment": "neutral",
+                "current_assessment": "positive",
+                "change_direction": "strengthened",
+                "rationale": "Primary evidence strengthened governance assessment.",
+                "evidence_ids": ["evidence-1"],
+                "feature_ids": ["feature-1"],
+                "time_series_ids": ["series-1"],
+            }
+        ],
+        "event_override_flag": False,
+        "confidence_summary": "Source confidence is medium.",
+        "comparability_summary": "Same-firm comparison is partial.",
+        "transition_rationale": "The scorecard change supports candidate status.",
+    }
+
+
+def _same_firm_report_payload() -> dict[str, Any]:
+    return {
+        "same_firm_report_id": "same-firm-report-1",
+        "company_id": "example-company",
+        "analysis_date": "2026-04-25",
+        "report_period_start": "2025-01-01",
+        "report_period_end": "2025-12-31",
+        "scorecard_run_ids": ["scorecard-1"],
+        "time_series_ids": ["series-1"],
+        "material_evidence_ids": ["evidence-1"],
+        "material_feature_ids": ["feature-1"],
+        "source_ids": ["source-1"],
+        "dimension_movement_summary": [
+            {
+                "dimension": "governance and accountability",
+                "prior_assessment": "neutral",
+                "current_assessment": "positive",
+                "movement": "improved",
+                "scorecard_run_ids": ["scorecard-1"],
+                "evidence_ids": ["evidence-1"],
+                "feature_ids": ["feature-1"],
+                "time_series_ids": ["series-1"],
+                "rationale": "Dimension movement is supported by material evidence.",
+            }
+        ],
+        "feature_history_summaries": [
+            {
+                "feature_key": "board_independence_ratio",
+                "time_series_id": "series-1",
+                "period_start": "2025-01-01",
+                "period_end": "2025-12-31",
+                "observation_count": 1,
+                "direction": "stable",
+                "evidence_ids": ["evidence-1"],
+                "feature_ids": ["feature-1"],
+                "confidence_notes": "Feature history confidence is medium.",
+                "comparability_notes": "Same-firm comparison is partial.",
+            }
+        ],
+        "confidence_summary": "Source confidence is medium.",
+        "comparability_summary": "Same-firm comparison is partial.",
+        "source_freshness_summary": "Source freshness is current.",
+        "material_caveats": ["Single-period fixture limits interpretation."],
+        "report_notes": "Fixture same-firm report.",
+    }
+
+
+def _curated_public_output_payload() -> dict[str, Any]:
+    return {
+        "curated_output_id": "curated-output-1",
+        "company_id": "example-company",
+        "analysis_date": "2026-04-25",
+        "output_scope": "combined_public_summary",
+        "private_publication_refs": {
+            "scorecard_run_ids": ["scorecard-1"],
+            "same_firm_report_ids": ["same-firm-report-1"],
+            "research_state_transition_ids": ["transition-1"],
+        },
+        "headline": "Governance evidence strengthened in the latest review.",
+        "summary": "Public summary derived from private publication rows.",
+        "dimension_summaries": [
+            {
+                "dimension": "governance and accountability",
+                "assessment": "positive",
+                "movement": "improved",
+                "public_summary": "Governance assessment improved in the same-firm review.",
+                "evidence_summary": "Primary governance evidence supports the summary.",
+                "feature_summary": "Board independence feature history supports the movement.",
+                "time_series_summary": "Same-firm feature history is represented by one time-series view.",
+            }
+        ],
+        "research_state_summary": {
+            "current_research_state": "watch",
+            "proposed_research_state": "long_term_candidate",
+            "transition_summary": "The validated private transition is summarized without an action recommendation.",
+        },
+        "lineage_summary": {
+            "material_evidence_ids": ["evidence-1"],
+            "material_feature_ids": ["feature-1"],
+            "time_series_ids": ["series-1"],
+            "source_ids": ["source-1"],
+            "lineage_note": "Identifiers remain reviewable; raw source payloads are not public.",
+        },
+        "confidence_summary": "Source confidence is medium.",
+        "comparability_summary": "Same-firm comparison is partial.",
+        "freshness_summary": "Source freshness is current.",
+        "redaction_summary": {
+            "excluded_detail_categories": [
+                "raw_source_payload",
+                "valuation_or_ranking_claims",
+            ],
+            "rationale": "The public row keeps lineage identifiers but excludes raw payloads and rankings.",
+        },
+        "public_notes": "Fixture curated public output.",
     }
 
 

@@ -1,0 +1,124 @@
+{
+  "scorecard_runs": [
+    {
+      "scorecard_run_id": "scorecard-example-2026-04-25",
+      "company_id": "example-company",
+      "analysis_date": "2026-04-25",
+      "dimension_assessments": [
+        {
+          "dimension": "governance and accountability",
+          "assessment": "positive",
+          "rationale": "Board independence feature history and primary governance evidence improved versus the prior review.",
+          "evidence_ids": ["evidence-governance-2025"],
+          "feature_ids": ["feature-board-independence-2025"],
+          "time_series_ids": ["series-board-independence"],
+          "confidence": "medium",
+          "comparability_notes": "Same-firm comparison is valid for the represented governance feature but cross-firm comparison is not used."
+        }
+      ],
+      "material_evidence_ids": ["evidence-governance-2025"],
+      "material_feature_ids": ["feature-board-independence-2025"],
+      "time_series_ids": ["series-board-independence"],
+      "source_ids": ["source-annual-report-2025"],
+      "confidence_summary": "Primary source confidence is high; interpretation confidence is medium because only one dimension is represented in this fixture.",
+      "comparability_summary": "Same-firm comparison is partial and limited to the board independence feature history.",
+      "source_freshness_summary": "Source freshness is current for the fixture analysis date.",
+      "scorecard_notes": "Private fixture row for publication-surface contract checks."
+    }
+  ],
+  "same_firm_reports": [
+    {
+      "same_firm_report_id": "same-firm-report-example-2026-04-25",
+      "company_id": "example-company",
+      "analysis_date": "2026-04-25",
+      "report_period_start": "2024-01-01",
+      "report_period_end": "2025-12-31",
+      "scorecard_run_ids": ["scorecard-example-2026-04-25"],
+      "time_series_ids": ["series-board-independence"],
+      "material_evidence_ids": ["evidence-governance-2025"],
+      "material_feature_ids": ["feature-board-independence-2025"],
+      "source_ids": ["source-annual-report-2025"],
+      "dimension_movement_summary": [
+        {
+          "dimension": "governance and accountability",
+          "prior_assessment": "neutral",
+          "current_assessment": "positive",
+          "movement": "improved",
+          "scorecard_run_ids": ["scorecard-example-2026-04-25"],
+          "evidence_ids": ["evidence-governance-2025"],
+          "feature_ids": ["feature-board-independence-2025"],
+          "time_series_ids": ["series-board-independence"],
+          "rationale": "The fixture report carries forward the scorecard movement without adding a lens recommendation."
+        }
+      ],
+      "feature_history_summaries": [
+        {
+          "feature_key": "board_independence_ratio",
+          "time_series_id": "series-board-independence",
+          "period_start": "2024-01-01",
+          "period_end": "2025-12-31",
+          "observation_count": 2,
+          "direction": "improved",
+          "evidence_ids": ["evidence-governance-2025"],
+          "feature_ids": ["feature-board-independence-2025"],
+          "confidence_notes": "Feature history confidence is medium for this private fixture.",
+          "comparability_notes": "The comparison is same-firm only and should not be used as a cross-firm ranking."
+        }
+      ],
+      "confidence_summary": "The report inherits scorecard and feature-history confidence caveats.",
+      "comparability_summary": "The report is same-firm comparable only within the represented period.",
+      "source_freshness_summary": "Source freshness is current for the fixture analysis date.",
+      "material_caveats": [
+        "The fixture covers one dimension and one feature history only.",
+        "No action recommendation or research-state transition is encoded in the report."
+      ],
+      "report_notes": "Private same-firm report fixture for publication-surface checks."
+    }
+  ],
+  "lens_outputs": [
+    {
+      "lens_output_id": "lens-output-investment-example-2026-04-25",
+      "scorecard_run_id": "scorecard-example-2026-04-25",
+      "company_id": "example-company",
+      "analysis_date": "2026-04-25",
+      "lens_key": "investment",
+      "decision_context": "investment",
+      "dimension_emphasis": ["governance and accountability"],
+      "material_scorecard_dimensions": ["governance and accountability"],
+      "material_evidence_ids": ["evidence-governance-2025"],
+      "material_feature_ids": ["feature-board-independence-2025"],
+      "time_series_ids": ["series-board-independence"],
+      "confidence_summary": "The investment lens inherits medium scorecard confidence from the governance fixture.",
+      "comparability_summary": "The lens output remains same-firm comparable only and does not support cross-firm ranking.",
+      "lens_rationale": "The investment lens emphasizes governance accountability because it is the material scorecard dimension in this fixture.",
+      "allowed_output_uses": ["decision_memo", "watchlist", "same_firm_report"]
+    }
+  ],
+  "research_state_transitions": [
+    {
+      "transition_id": "transition-example-2026-04-25",
+      "company_id": "example-company",
+      "analysis_date": "2026-04-25",
+      "current_research_state": "watch",
+      "proposed_research_state": "long_term_candidate",
+      "scorecard_run_id": "scorecard-example-2026-04-25",
+      "triggering_evidence_ids": ["evidence-governance-2025"],
+      "scorecard_dimension_changes": [
+        {
+          "dimension": "governance and accountability",
+          "prior_assessment": "neutral",
+          "current_assessment": "positive",
+          "change_direction": "strengthened",
+          "rationale": "Governance evidence strengthened enough to support a watch-to-candidate transition in the fixture.",
+          "evidence_ids": ["evidence-governance-2025"],
+          "feature_ids": ["feature-board-independence-2025"],
+          "time_series_ids": ["series-board-independence"]
+        }
+      ],
+      "event_override_flag": false,
+      "confidence_summary": "Transition confidence is medium and inherits scorecard caveats.",
+      "comparability_summary": "Transition interpretation is constrained to the same-firm feature history.",
+      "transition_rationale": "The allowed transition carries forward the material scorecard change without publishing an action recommendation."
+    }
+  ]
+}

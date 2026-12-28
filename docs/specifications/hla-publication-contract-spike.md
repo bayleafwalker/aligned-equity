@@ -18,6 +18,7 @@ homelab-analytics without making HLA a runtime dependency of the core package.
 |---|---|---|---|
 | `aligned_equity_company_evidence` | one row per normalized evidence record | Publish source lineage and evidence metadata. | company identity, evidence class, source family, dates, confidence, comparability, bias flags. |
 | `aligned_equity_scorecard` | one row per company analysis date and scorecard run | Publish dimension assessments. | dimension, assessment value, rationale, evidence links, confidence summary, comparability caveats. |
+| `aligned_equity_lens_output` | one row per lens output | Publish lens-specific decision-context outputs over existing scorecards. | lens key, decision context, referenced scorecard, dimension emphasis, material lineage, confidence and comparability caveats. |
 | `aligned_equity_research_state` | one row per state transition | Publish research-state history. | prior state, next state, triggering evidence, transition rationale, override flag, actor or process source. |
 | `aligned_equity_source_freshness` | one row per source-ledger record | Publish source freshness, retrieval, extraction-readiness, and comparability metadata. | source ID, source family, locator, publisher, retrieval method, collection date, observed date, freshness status, confidence, extraction readiness, comparability, bias flags. |
 | `aligned_equity_feature_record` | one row per deterministic feature observation | Publish feature values before scorecard interpretation. | feature ID, company ID, feature key, feature family, primitive value, evidence lineage, extraction rule, confidence, comparability, bias flags. |
@@ -136,6 +137,82 @@ Required field semantics:
   coverage.
 - `comparability_notes`: caveats before interpretation.
 - `confidence_notes`: confidence caveats before interpretation.
+
+## Scorecard Field Semantics
+
+The reserved `aligned_equity_scorecard` publication is the HLA-compatible
+surface for scorecard runs. Its field metadata must cover every required field
+from `schemas/scorecard-run.schema.json`.
+
+Required field semantics:
+
+- `scorecard_run_id`: stable scorecard run identifier.
+- `company_id`: stable company identity key.
+- `analysis_date`: date the scorecard run was produced.
+- `dimension_assessments`: directional assessments with rationale and lineage.
+- `material_evidence_ids`: evidence records materially supporting the run.
+- `material_feature_ids`: feature records materially supporting the run.
+- `time_series_ids`: same-firm time-series views materially supporting the run.
+- `source_ids`: source-ledger records represented by material inputs.
+- `confidence_summary`: source, extraction, interpretation, freshness, and
+  coverage limits.
+- `comparability_summary`: same-firm and cross-firm caveats.
+- `source_freshness_summary`: source-ledger freshness and extraction-readiness
+  caveats.
+- `scorecard_notes`: human-readable scope, caveats, and run context.
+
+## Lens Output Field Semantics
+
+The reserved `aligned_equity_lens_output` publication is the HLA-compatible
+surface for schema-backed lens outputs. Its field metadata must cover every
+required field from `schemas/lens-output.schema.json`.
+
+Required field semantics:
+
+- `lens_output_id`: stable lens output identifier.
+- `scorecard_run_id`: scorecard run consumed by the lens output.
+- `company_id`: stable company identity key inherited from the scorecard run.
+- `analysis_date`: date the lens output was produced.
+- `lens_key`: investment, workplace, or product lens.
+- `decision_context`: decision context that must match the lens key.
+- `dimension_emphasis`: scorecard dimensions emphasized by the lens context.
+- `material_scorecard_dimensions`: scorecard dimensions that materially affect
+  the lens output.
+- `material_evidence_ids`: evidence records carried forward from the scorecard
+  run.
+- `material_feature_ids`: feature records carried forward from the scorecard
+  run.
+- `time_series_ids`: same-firm time-series views carried forward from the
+  scorecard run.
+- `confidence_summary`: scorecard and lens-specific confidence caveats.
+- `comparability_summary`: scorecard and lens-specific comparability caveats.
+- `lens_rationale`: rationale for the contextual lens emphasis.
+- `allowed_output_uses`: output surfaces allowed to consume the lens output.
+
+## Research-State Field Semantics
+
+The reserved `aligned_equity_research_state` publication is the HLA-compatible
+surface for validated research-state transitions. Its field metadata must cover
+every required field from `schemas/research-state-transition.schema.json`.
+
+Required field semantics:
+
+- `transition_id`: stable research-state transition identifier.
+- `company_id`: stable company identity key.
+- `analysis_date`: date the transition record was produced.
+- `current_research_state`: research state before the transition.
+- `proposed_research_state`: research state proposed by the transition.
+- `scorecard_run_id`: scorecard run supporting the transition.
+- `triggering_evidence_ids`: evidence records materially triggering the
+  transition.
+- `scorecard_dimension_changes`: dimension-level assessment changes supporting
+  the transition.
+- `event_override_flag`: whether a sparse legal or enforcement event override is
+  involved.
+- `confidence_summary`: source, extraction, interpretation, freshness, and
+  coverage limits.
+- `comparability_summary`: caveats constraining state-change interpretation.
+- `transition_rationale`: human-readable rationale for the proposed transition.
 
 ## Future HLA Shape
 

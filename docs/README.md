@@ -8,7 +8,9 @@
 - `plans/phase-0-roadmap.md` - concrete initialization-to-first-sprint plan
 - `plans/finland-first-useful-evidence-and-decision-impact.md` - source-qualified first Finnish issuer evidence and realized-decision packet.
 - `plans/phase-1-ingestion-ledger-sprint.md` - active Phase 1 ingestion-ledger sprint packet
-- `plans/phase-3-scorecard-bridge-sprint.md` - active Phase 3 scorecard bridge sprint packet
+- `plans/phase-3-scorecard-bridge-sprint.md` - closed Phase 3 scorecard bridge sprint packet
+- `plans/phase-4-publication-handoff-plan.md` - closed Phase 4 publication and HLA handoff sprint
+- `plans/phase-4-curated-output-handoff-plan.md` - candidate Phase 4 curated output handoff plan
 
 ## Architecture
 
@@ -25,11 +27,14 @@
 - `specifications/evidence-record-spec.md` - schema-backed evidence fields, confidence, comparability, and override rules
 - `specifications/feature-record-spec.md` - deterministic feature fields, lineage, confidence, and comparability contract
 - `specifications/time-series-view-contract.md` - same-firm feature history grouping, gaps, restatements, and lineage contract
+- `specifications/same-firm-report-contract.md` - same-firm over-time report fields, movement summaries, and report boundaries
+- `specifications/curated-public-output-contract.md` - public summary fields, redaction, and private publication lineage boundary
 - `specifications/reporting-style-change-detection.md` - disclosure-style and reporting-change feature boundary
 - `specifications/remuneration-logic-extraction.md` - deterministic remuneration-policy and realized-pay feature boundary
 - `specifications/scorecard-run-spec.md` - scorecard run fields, dimension assessments, lineage, and caveats
 - `specifications/lens-output-contract.md` - lens-specific output fields and scorecard-consumption boundaries
 - `specifications/lens-scorecard-spec.md` - scorecard dimensions, lens outputs, and research-state transitions
+- `specifications/research-state-transition-contract.md` - allowed research-state transition fields and validation boundary
 - `specifications/decision-output-contract.md` - decision memo fields, value-of-information notes, and causal guardrails
 - `specifications/hla-publication-contract-spike.md` - reserved HLA publications and future contract checks
 
@@ -46,6 +51,11 @@
 
 - `soft-leadership-factors.md` - canonical research note on soft leadership and management quality
 - `research-notes.md` - stable pointer to the canonical research note
+
+## Fixtures
+
+- `fixtures/private-publication-review-fixture.md` - reviewer guide for the private Phase 4 publication fixture
+- `fixtures/curated-publication-review-fixture.md` - reviewer guide for private-to-curated public output fixtures
 
 ## Operations
 
